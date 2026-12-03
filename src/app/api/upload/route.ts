@@ -6,7 +6,7 @@ import { getAppBaseUrl } from '@/lib/public-origin';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-  const denied = await authorizeApi(['task.edit'], { write: true });
+  const denied = await authorizeApi(['task.edit', 'asset.manage'], { write: true });
   if (denied) return denied;
   try {
     const formData = await request.formData();

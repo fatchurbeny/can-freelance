@@ -83,8 +83,12 @@ Kredensial database Notion ID, API Key, dan histori log eksekusi sync (`status`,
 
 ---
 
-## 📦 Asset Library (dihapus)
-**Dihapus 2026-11-14** (keputusan pemilik): Asset Library, Asset Report, picker "Ambil dari Library", sinkron Notion aset, relation `Assets`, izin `asset.*`, dan tabel `assets`/`asset_categories`/`asset_productions`/`task_assets`. Ekspor data: `backups/asset-export-20261114.json` (laptop, git-ignored) + `~/db-backups/can-freelance-20261114-asset-tables.dump` (VPS). Pengganti yang direncanakan: katalog elemen improstd (Element Board), lihat [`impro-brief-handoff.md`](impro-brief-handoff.md). Section `## 📦 Assets` di brief lama tetap teks, dirender sebagai daftar link.
+## 📦 Asset Library (`asset_categories`, `assets`, `asset_productions`)
+**Dipulihkan sebagian 2026-12-03 (Asset Library ringkas)**: hanya `/assets` + model `AssetCategory`, `Asset`, `AssetProduction` + izin `asset.view`/`asset.manage` (cakupan sama seperti dulu). Fungsinya memetakan aset Canva (link edit + public view link) sebagai bahan designer; **tidak** terhubung ke task, Design Brief, deck/improstd, maupun Notion (tanpa `TaskAsset`, Asset Report, picker brief, sinkron Notion, kolom `notionPageId`/`syncStatus`/`source`). Tabel dibuat aditif lewat `scripts/sql/asset-library-lite.sql`; data diisi dari ekspor lewat `npx tsx scripts/import-asset-export.ts` (142 aset, 7 kategori; aman diulang).
+* **`Asset`**: `title`, `categoryId`, `tags[]`, `editUrl`, `previewUrl` (wajib, divalidasi `publicViewUrlError`), `coverUrl` (null = thumbnail Canva), `pages`, `notes`, `status` (`active`|`archived`), `canvaDesignId` (unik).
+* **`AssetProduction`**: production berplatform Canva yang boleh memakai aset; kosong = aset bersama.
+
+Riwayat: **dihapus 2026-11-14** (keputusan pemilik): Asset Library, Asset Report, picker "Ambil dari Library", sinkron Notion aset, relation `Assets`, izin `asset.*`, dan tabel `assets`/`asset_categories`/`asset_productions`/`task_assets`. Ekspor data: `backups/asset-export-20261114.json` (laptop, git-ignored) + `~/db-backups/can-freelance-20261114-asset-tables.dump` (VPS). Pengganti yang direncanakan: katalog elemen improstd (Element Board), lihat [`impro-brief-handoff.md`](impro-brief-handoff.md). Section `## 📦 Assets` di brief lama tetap teks, dirender sebagai daftar link.
 
 * **`BundleContract`** (`bundle_contracts`): kontrak bundle dari trial yang lolos — `bundleId`, `designerId`, `trialOrderId` (unik), `price` (per periode), `contractStartDate`/`contractEndDate` (DATE), `notes`. **`BundleOrder.contractId`** = order periode kontrak (`orderType = 'Kontrak'`). Ringkasan untuk UI: `mapBundleContract` di `src/lib/queries.ts` (periods, usedPeriods, nextPeriod). Helper periode: `nextTaskMonth`, `taskMonthsInRange` (`period-utils.ts`).
 * **`Platform.contractEndDate`** (DATE): akhir kontrak platform (Rate Card → Kontrak).

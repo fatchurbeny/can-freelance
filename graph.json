@@ -1,6 +1,6 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-11-25T15:35:38.638Z",
+  "generatedAt": "2026-12-03T05:55:52.906Z",
   "nodes": [
     {
       "id": "page:/account-team",
@@ -17,6 +17,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/app/actions/approval-payroll.ts",
       "details": "Server Actions for Payroll calculations & status toggles"
+    },
+    {
+      "id": "action:assets",
+      "label": "assets.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/actions/assets.ts",
+      "details": "Server Actions in src/app/actions/assets.ts"
     },
     {
       "id": "action:auth",
@@ -323,6 +331,14 @@
       "details": "Route Handler (/api/uploads/[filename])"
     },
     {
+      "id": "page:/assets",
+      "label": "assets Page",
+      "type": "page",
+      "group": "App Router Pages",
+      "filepath": "src/app/assets/page.tsx",
+      "details": "Next.js 16 App Router Page (/assets)"
+    },
+    {
       "id": "page:/billing-statement",
       "label": "Billing Statement",
       "type": "page",
@@ -553,6 +569,54 @@
       "group": "React Components",
       "filepath": "src/components/AppSidebar.tsx",
       "details": "React UI Component in src/components/AppSidebar.tsx"
+    },
+    {
+      "id": "component:asset-ui",
+      "label": "asset-ui",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/assets/asset-ui.ts",
+      "details": "React UI Component in src/components/assets/asset-ui.ts"
+    },
+    {
+      "id": "component:AssetDetailDrawer",
+      "label": "AssetDetailDrawer",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/assets/AssetDetailDrawer.tsx",
+      "details": "React UI Component in src/components/assets/AssetDetailDrawer.tsx"
+    },
+    {
+      "id": "component:AssetFormDrawer",
+      "label": "AssetFormDrawer",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/assets/AssetFormDrawer.tsx",
+      "details": "React UI Component in src/components/assets/AssetFormDrawer.tsx"
+    },
+    {
+      "id": "component:AssetLibraryClient",
+      "label": "AssetLibraryClient",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/assets/AssetLibraryClient.tsx",
+      "details": "React UI Component in src/components/assets/AssetLibraryClient.tsx"
+    },
+    {
+      "id": "component:CanvaEmbed",
+      "label": "CanvaEmbed",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/assets/CanvaEmbed.tsx",
+      "details": "React UI Component in src/components/assets/CanvaEmbed.tsx"
+    },
+    {
+      "id": "component:CategoryArt",
+      "label": "CategoryArt",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/assets/CategoryArt.tsx",
+      "details": "React UI Component in src/components/assets/CategoryArt.tsx"
     },
     {
       "id": "component:ChangePinForm",
@@ -1699,6 +1763,22 @@
       "details": "Server/shared library in src/lib/api-auth.ts"
     },
     {
+      "id": "lib:asset-library",
+      "label": "asset-library.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/asset-library.ts",
+      "details": "Server/shared library in src/lib/asset-library.ts"
+    },
+    {
+      "id": "lib:asset-productions",
+      "label": "asset-productions.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/asset-productions.ts",
+      "details": "Server/shared library in src/lib/asset-productions.ts"
+    },
+    {
       "id": "lib:background-sync",
       "label": "background-sync.ts",
       "type": "action",
@@ -2435,6 +2515,30 @@
       "details": "Prisma model BundleContract (table bundle_contracts)"
     },
     {
+      "id": "model:AssetCategory",
+      "label": "AssetCategory Model",
+      "type": "model",
+      "group": "Prisma DB Models",
+      "filepath": "prisma/schema.prisma",
+      "details": "Prisma model AssetCategory (table asset_categories)"
+    },
+    {
+      "id": "model:Asset",
+      "label": "Asset Model",
+      "type": "model",
+      "group": "Prisma DB Models",
+      "filepath": "prisma/schema.prisma",
+      "details": "Prisma model Asset (table assets)"
+    },
+    {
+      "id": "model:AssetProduction",
+      "label": "AssetProduction Model",
+      "type": "model",
+      "group": "Prisma DB Models",
+      "filepath": "prisma/schema.prisma",
+      "details": "Prisma model AssetProduction (table asset_productions)"
+    },
+    {
       "id": "rule:qty-pages",
       "label": "QTY Pages Calculation",
       "type": "doc",
@@ -2715,6 +2819,60 @@
     {
       "source": "action:approval-payroll",
       "target": "model:Task",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:assets",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:assets",
+      "target": "lib:access",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:assets",
+      "target": "lib:permissions",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:assets",
+      "target": "lib:canva-url",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:assets",
+      "target": "lib:canva-link-resolve",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:assets",
+      "target": "lib:asset-library",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:assets",
+      "target": "model:AssetCategory",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:assets",
+      "target": "model:AssetProduction",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:assets",
+      "target": "model:Asset",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },
@@ -4003,6 +4161,36 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "page:/assets",
+      "target": "component:TopBar",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "page:/assets",
+      "target": "component:AssetLibraryClient",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "page:/assets",
+      "target": "lib:access",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "page:/assets",
+      "target": "lib:permissions",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "page:/assets",
+      "target": "lib:asset-library",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "page:/billing-statement",
       "target": "lib:prisma",
       "relation": "invokes",
@@ -4791,6 +4979,150 @@
     {
       "source": "component:AppSidebar",
       "target": "lib:permissions",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:asset-ui",
+      "target": "lib:base-path",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:asset-ui",
+      "target": "lib:canva-url",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetDetailDrawer",
+      "target": "action:assets",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetDetailDrawer",
+      "target": "lib:asset-library",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetDetailDrawer",
+      "target": "component:CanvaEmbed",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetFormDrawer",
+      "target": "component:PortalSelect",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetFormDrawer",
+      "target": "component:PortalMultiSelect",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetFormDrawer",
+      "target": "component:InfoTip",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetFormDrawer",
+      "target": "action:assets",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetFormDrawer",
+      "target": "lib:canva-url",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetFormDrawer",
+      "target": "lib:color-extractor",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetFormDrawer",
+      "target": "lib:base-path",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetFormDrawer",
+      "target": "lib:asset-library",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetFormDrawer",
+      "target": "component:CanvaEmbed",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetFormDrawer",
+      "target": "component:asset-ui",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetFormDrawer",
+      "target": "component:AssetLibraryClient",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetLibraryClient",
+      "target": "component:SelectDropdown",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetLibraryClient",
+      "target": "action:assets",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetLibraryClient",
+      "target": "lib:asset-library",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetLibraryClient",
+      "target": "component:AssetDetailDrawer",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetLibraryClient",
+      "target": "component:AssetFormDrawer",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetLibraryClient",
+      "target": "component:asset-ui",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AssetLibraryClient",
+      "target": "component:CategoryArt",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:CanvaEmbed",
+      "target": "lib:canva-url",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -6652,6 +6984,42 @@
       "source": "lib:api-auth",
       "target": "lib:permissions",
       "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:asset-library",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:asset-library",
+      "target": "lib:asset-productions",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:asset-library",
+      "target": "model:AssetCategory",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:asset-library",
+      "target": "model:Asset",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:asset-productions",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:asset-productions",
+      "target": "model:ProductionUnit",
+      "relation": "queries",
       "confidence": "EXTRACTED"
     },
     {
