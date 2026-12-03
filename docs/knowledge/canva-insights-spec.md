@@ -123,7 +123,7 @@ user buka dashboard Creator → klik "Sinkronkan sekarang" (1× per brand per ha
 1. **Data diambil di browser, bukan dari server.** Server tidak menyimpan cookie/token Canva: menyimpannya berarti kredensial 5 akun Creator ada di VPS; sesi kedaluwarsa dan login butuh MFA sehingga cron server rapuh; dan akses terjadwal 5 akun dari satu IP datacenter lebih mencurigakan daripada dari browser rumah.
 2. **Collector = extension Chrome di browser harian** (`tools/canva-insights-extension/`), user menekan "Sinkronkan sekarang" di dashboard Creator tiap brand. Rencana sebelumnya (script Playwright + launchd di iMac, tanpa pengawas) **dibatalkan 2026-10-28**: Chrome yang dikendalikan Playwright mendapat pemeriksaan anti-bot Cloudflare ("Just a moment…", kotak "Verify you are human" yang tidak lolos), termasuk saat login manual. Melewati pemeriksaan itu tidak dilakukan. Konsekuensi: sinkronisasi butuh satu klik per brand; tanpa klik, data brand itu tertinggal (UI memberi peringatan > 48 jam). **Sejak 2026-10-30 (extension 1.1.0)**: sinkron 14 hari berjalan otomatis harian per profil via `chrome.alarms` (jam diatur di Pengaturan, bawaan 12.00, susulan saat browser dibuka/Mac bangun; `lib/schedule.js`), tombol manual tetap ada. Target ingest dipindah ke VPS `portal.fatchurbeny.com/can-freelance`; data 365 hari diisi ulang per brand lewat sinkron 365 hari ke VPS.
 3. **Dashboard tidak pernah memanggil Canva.** Hanya menerima data lewat API ingest.
-4. **Simpan mentah dulu, normalisasi kemudian.** Nama field Canva hasil minify bisa berubah. Tiap respons disimpan di `CanvaIngestBatch.payload` lalu diparse oleh parser bervers; batch lama bisa diparse ulang. Parser **fail-closed**: `C`/`D` bukan angka atau `e` hilang → batch `REJECTED`, tidak ada baris ditulis.
+4. **Simpan mentah dulu, normalisasi kemudian.** Nama field Canva hasil minify bisa berubah. Tiap respons disimpan di `CanvaIngestBatch.payload` lalu diparse oleh parser bervers; batch lama bisa diparse ulang. Parser (v2, 2026-11-15) **validasi per baris**: baris rusak (`C`/`D` bukan bilangan bulat, `e`/tanggal hilang, template milik brand lain) dilewati dan dicatat di `CanvaIngestBatch.error` ("N baris dilewati: …"), batch tetap `PARSED`. `C`/`D` kosong = 0, string angka & negatif (koreksi Canva) diterima. Batch `REJECTED` hanya bila bentuk payload rusak atau **semua** baris tidak valid (tanda format Canva berubah).
 5. **Idempoten.** Collector selalu mengambil ulang **14 hari terakhir**, server upsert per (template, tanggal, audiens). Hari dalam 7 hari terakhir ditandai "sementara" di UI.
 6. **Zona waktu**: kolom tanggal = hari UTC apa adanya, UI tidak mengonversi ke WIB (angka sama persis dengan dashboard Canva). Hari UTC berganti pukul 07:00 WIB.
 
@@ -243,19 +243,19 @@ Catatan: satu `Task` bisa punya beberapa template (`qtySubmit` > 1, varian bahas
 ### 5.1 `POST /can-freelance/api/insights/ingest`
 * Auth `Authorization: Bearer <INSIGHTS_INGEST_TOKEN>` (env baru, terpisah dari `CRON_SECRET`). Route `/api/*` berada di luar gerbang proxy; guard sendiri di handler.
 * Body: `{ brandId, endpoint, query, payload, collectorVersion, runId? }`, maks 2 MB. `brandId` wajib ada di `Account.canvaBrandId`, selain itu 403.
-* Alur: simpan batch → parse dalam transaksi → upsert → tautkan task untuk template baru → `{ batchId, status, rowCount, error? }`. Rate limit via `src/lib/rate-limit.ts`.
-* Status HTTP: 200 `PARSED`, **422 `REJECTED`** (batch tetap tersimpan untuk reparse), 401 token salah, 403 brand belum terdaftar, 413 body > 2 MB, 429 rate limit. `templates` berisi baris milik brand lain (`D` ≠ `brandId`) → `REJECTED`.
+* Alur: simpan batch → parse dalam transaksi → satu `INSERT … ON CONFLICT` massal per batch (baris harian & template) → tautkan task hanya untuk batch `templates` (judul/ID desain sumber datang dari situ) → `{ batchId, status, rowCount, error? }`. Rate limit via `src/lib/rate-limit.ts`.
+* Status HTTP: 200 `PARSED`, **422 `REJECTED`** (batch tetap tersimpan untuk reparse), 401 token salah, 403 brand belum terdaftar, 413 body > 2 MB, 429 rate limit. Baris yang dilewati dilaporkan di respons 200 sebagai `skippedRows` + `error`; baris `templates` milik brand lain (`D` ≠ `brandId`) dilewati.
 
 ### 5.2 Endpoint pendukung
 * `POST /api/insights/runs`: `{ action: "start", brandId, host? }` → `{ runId }` (status `RUNNING`); `{ action: "finish", runId, status: "OK"|"NEEDS_LOGIN"|"ERROR", message? }`. Kirim `runId` di tiap ingest agar `batchCount` bertambah.
-* `GET /api/insights/known-ids?brandId=…` → `{ ids, missingMetadata }`: template ID yang sudah dikenal (agar template sepi tetap diambil hariannya) dan yang belum punya judul (perlu `templates`).
+* `GET /api/insights/known-ids?brandId=…` → `{ ids, missingMetadata }`: template ID yang sudah dikenal (saat backfill ikut diambil hariannya; pada sinkron harian dilewati karena template tanpa aktivitas 90 hari pasti kosong 14 hari terakhir) dan yang belum punya judul (perlu `templates`).
 * Jalur manual (Server Action, permission `integration.manage`): unggah/tempel JSON respons atau file fixture → handler parse yang sama, `source = "manual"`.
 
 ### 5.3 Urutan kerja extension per brand
 1. User membuka dashboard Creator (akun brand yang login) dan menekan "Sinkronkan sekarang". Brand = `x-canva-brand`; brand yang belum terdaftar ditolak server (403).
 2. Header `x-canva-*` ditangkap `webRequest` dari request `creatorinsight` dashboard (bila belum ada, tab dimuat ulang dan ditunggu 30 detik). Disimpan hanya di `chrome.storage.session`.
 3. `BY_BRAND` 90 hari → daftar ID, ikuti token paginasi.
-4. Gabung dengan `known-ids` dari server.
+4. Gabung dengan `known-ids` dari server (hanya saat backfill).
 5. `BY_CONTENT` per kelompok 50 ID, `limit=100`, `contentRoyalties=B&C`, rentang 14 hari terakhir (run pertama: sejak publish, maks 365 hari, dipecah per 90 hari), ikuti token.
 6. `breakdowns` dan `tier_scores` 14 hari terakhir.
 7. `templates` untuk ID tanpa metadata di server.

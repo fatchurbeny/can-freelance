@@ -32,7 +32,7 @@ export type Permission =
   | 'integration.manage'
   | 'user.manage'
   | 'production.create'
-  | 'asset.view' // lihat Asset Library & pakai di Design Brief
+  | 'asset.view' // lihat Asset Library (katalog link Canva)
   | 'asset.manage' // tambah/edit/arsip aset & kategori
   | 'insights.view'; // tab Canva Insights di Production (Applies/Usages per brand)
 
@@ -112,9 +112,8 @@ export function can(user: AuthUser | null | undefined, permission: Permission, p
 }
 
 /**
- * Kelola aset bersama (tanpa production), kategori, Sync & Impor Notion: hanya membership global
- * ber-`asset.manage`. Jangan pakai `can(user, 'asset.manage')` tanpa production untuk ini — itu true
- * untuk membership production mana pun.
+ * Kelola aset bersama (tanpa production) dan kategori: hanya membership global ber-`asset.manage`.
+ * Jangan pakai `can(user, 'asset.manage')` tanpa production untuk ini — itu true untuk membership production mana pun.
  */
 export function canManageAllAssets(user: AuthUser | null | undefined): boolean {
   return !!user?.memberships.some(
@@ -142,7 +141,6 @@ export const NAV_REQUIREMENTS: Record<string, Permission[]> = {
   '/account-team': ['accountTeam.view'],
   '/rate-card': ['rateCard.view'],
   '/assets': ['asset.view'],
-  '/asset-report': ['asset.manage'],
   '/billing-statement': ['billing.view', 'billing.view.own'],
   '/knowledge-graph': ['integration.manage'],
   '/notion-config': ['integration.manage'],
@@ -233,7 +231,6 @@ export const FEATURE_MATRIX: FeatureRow[] = [
     label: 'Asset Library',
     level: (_r, p) => (has(p, 'asset.manage') ? 'full' : has(p, 'asset.view') ? 'limited' : 'none'),
   },
-  { label: 'Asset Report', level: (_r, p) => (has(p, 'asset.manage') ? 'full' : 'none') },
   { label: 'Production › Canva Insights', level: (_r, p) => (has(p, 'insights.view') ? 'full' : 'none') },
   { label: 'Notion Config / Integrasi', level: (_r, p) => (has(p, 'integration.manage') ? 'full' : 'none') },
   { label: 'User & Role · Buat Akun Login', level: (_r, p) => (has(p, 'user.manage') ? 'full' : 'none') },

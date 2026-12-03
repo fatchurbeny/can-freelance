@@ -23,7 +23,6 @@ interface Props {
   /** false (AD/PM) = wajib memilih production sendiri; aset bersama hanya Admin. */
   allowShared?: boolean;
   defaultCategoryId?: string;
-  notionConnected: boolean;
   onClose: () => void;
   onSaved: (assetId: string) => void;
 }
@@ -33,7 +32,7 @@ const labelCell = 'flex w-[150px] shrink-0 items-center gap-2 whitespace-nowrap 
 const input = 'h-full min-h-11 w-full rounded-none border-0 bg-gray-50/50 px-5 text-xs font-bold text-gray-900 outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-[#ff5e1f] dark:bg-[#16181d]/50 dark:text-white dark:focus:bg-[#16181d]';
 const smallBtn = 'flex h-10 items-center gap-1.5 border border-[#f0f0f0] bg-white px-3 text-xs font-bold text-gray-700 hover:text-[#ff5e1f] disabled:opacity-50 dark:border-[#272a34] dark:bg-[#0d0e12] dark:text-gray-300 cursor-pointer';
 
-export default function AssetFormDrawer({ asset, categories, units, allowShared = true, defaultCategoryId, notionConnected, onClose, onSaved }: Props) {
+export default function AssetFormDrawer({ asset, categories, units, allowShared = true, defaultCategoryId, onClose, onSaved }: Props) {
   const [title, setTitle] = useState(asset?.title ?? '');
   const [categoryId, setCategoryId] = useState(asset?.categoryId ?? defaultCategoryId ?? categories[0]?.id ?? '');
   const [unitIds, setUnitIds] = useState<string[]>(asset?.productionUnitIds ?? (!allowShared && units.length === 1 ? [units[0].id] : []));
@@ -330,12 +329,6 @@ export default function AssetFormDrawer({ asset, categories, units, allowShared 
         </div>
 
         {error && <div className="shrink-0 border-t border-rose-200 bg-rose-50 px-5 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">{error}</div>}
-        <div className="flex shrink-0 items-center gap-2 border-t border-[#f0f0f0] bg-gray-50/50 px-5 py-2.5 text-xs text-gray-600 dark:border-[#272a34] dark:bg-[#16181d]/50 dark:text-gray-300">
-          <RefreshCw className="h-3.5 w-3.5 shrink-0" />
-          {notionConnected
-            ? <span>Setelah disimpan, aset juga dibuat sebagai page di database Notion <strong>Asset Library</strong>, lengkap dengan embed preview Canva.</span>
-            : <span>Database Notion Asset Library belum terhubung; aset dikirim setelah dihubungkan di Notion Config.</span>}
-        </div>
         <div className="grid shrink-0 grid-cols-2 divide-x divide-[#f0f0f0] border-t border-[#f0f0f0] dark:divide-[#272a34] dark:border-[#272a34]">
           <button type="button" onClick={onClose} className="w-full bg-gray-50/50 px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-gray-700 hover:bg-gray-100 dark:bg-[#16181d]/50 dark:text-gray-300 dark:hover:bg-[#16181d] cursor-pointer">Batal</button>
           <button type="submit" disabled={pending || coverBusy} className="w-full bg-[#ff5e1f] px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#ff7038] disabled:opacity-60 cursor-pointer">

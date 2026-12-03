@@ -2,14 +2,14 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, RefreshCw, Search, X } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SelectDropdown from '@/components/SelectDropdown';
-import { createAssetCategoryAction, syncAssetsNowAction } from '@/app/actions/assets';
-import type { AssetCategoryRow, AssetRow, AssetSyncSummary } from '@/lib/asset-library';
+import { createAssetCategoryAction } from '@/app/actions/assets';
+import type { AssetCategoryRow, AssetRow } from '@/lib/asset-library';
 import AssetDetailDrawer from './AssetDetailDrawer';
 import AssetFormDrawer from './AssetFormDrawer';
-import { coverSrc, coverTint, formatRelative } from './asset-ui';
+import { coverSrc, coverTint } from './asset-ui';
 import { CategoryIcon, CategoryIllustration } from './CategoryArt';
 
 export interface UnitOption { id: string; name: string }
@@ -20,18 +20,17 @@ interface Props {
   units: UnitOption[];
   /** Boleh menambah aset (asset.manage di production mana pun). */
   canManage: boolean;
-  /** Admin/membership global: aset bersama, kategori, Sync. */
+  /** Admin/membership global: aset bersama dan kategori. */
   manageAll: boolean;
   /** Production tempat user boleh mengelola aset (AD/PM). */
   manageUnitIds: string[];
-  sync: AssetSyncSummary;
 }
 
 type DrawerState = { mode: 'detail' | 'edit'; id: string } | { mode: 'create'; id: null };
 
 const cell = 'h-11 rounded-none border-0 border-r border-[#f0f0f0] dark:border-[#272a34] bg-white dark:bg-[#0d0e12] text-xs';
 
-export default function AssetLibraryClient({ categories, assets, units, canManage, manageAll, manageUnitIds, sync }: Props) {
+export default function AssetLibraryClient({ categories, assets, units, canManage, manageAll, manageUnitIds }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
@@ -62,7 +61,6 @@ export default function AssetLibraryClient({ categories, assets, units, canManag
       return true;
     });
     if (sort === 'title') return [...rows].sort((a, b) => a.title.localeCompare(b.title, 'id'));
-    if (sort === 'used') return [...rows].sort((a, b) => b.usedCount - a.usedCount);
     return rows;
   }, [scoped, tab, unit, search, sort]);
 
@@ -70,14 +68,6 @@ export default function AssetLibraryClient({ categories, assets, units, canManag
   const activeCategory = tab === 'all' ? null : categories.find((c) => c.id === tab) ?? null;
   // Kategori (atau library) memang kosong, bukan hasil filter pencarian/production
   const categoryEmpty = countFor(tab) === 0;
-
-  const runSync = () =>
-    startTransition(async () => {
-      const res = await syncAssetsNowAction();
-      if (!res.success) { toast.error(res.error); return; }
-      toast.success(`Sinkron selesai (${res.pushed} dikirim, ${res.pulled} diperbarui dari Notion)`);
-      router.refresh();
-    });
 
   const addCategory = () =>
     startTransition(async () => {
@@ -87,42 +77,17 @@ export default function AssetLibraryClient({ categories, assets, units, canManag
       if (!res.success) { toast.error(res.error); return; }
       setNewCategory(null);
       setTab(res.id);
-      window.dispatchEvent(new Event('asset-categories-changed'));
       router.refresh();
     });
-
-  const syncLabel = !sync.connected
-    ? 'Notion belum terhubung'
-    : sync.failed > 0
-      ? `Notion · ${sync.failed} gagal terkirim`
-      : sync.pending > 0
-        ? `Notion · ${sync.pending} menunggu dikirim`
-        : `Notion · sinkron ${formatRelative(sync.lastSyncedAt)}`;
-  const syncDot = !sync.connected ? 'bg-[#6e7687]' : sync.failed > 0 ? 'bg-rose-500' : sync.pending > 0 ? 'bg-amber-500' : 'bg-[#00a67d]';
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 font-sans">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Asset Library</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Kumpulan aset Canva yang siap dipakai designer dan dirujuk di Design Brief.</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Peta aset Canva tempat designer mengambil bahan desain.</p>
         </div>
         <div className="flex flex-wrap items-stretch gap-2">
-          <div className="flex h-10 items-center gap-2 border border-[#f0f0f0] bg-gray-50/50 px-3 text-xs font-semibold text-gray-600 dark:border-[#272a34] dark:bg-[#16181d]/50 dark:text-gray-300">
-            <span aria-hidden className={`h-2 w-2 ${syncDot}`} />
-            {syncLabel}
-          </div>
-          {manageAll && sync.connected && (
-            <button
-              type="button"
-              onClick={runSync}
-              disabled={pending}
-              className="flex h-10 items-center gap-2 border border-[#f0f0f0] bg-white px-3.5 text-xs font-bold uppercase tracking-wider text-gray-700 hover:text-[#ff5e1f] disabled:opacity-50 dark:border-[#272a34] dark:bg-[#0d0e12] dark:text-gray-300 cursor-pointer"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${pending ? 'animate-spin' : ''}`} />
-              Sync
-            </button>
-          )}
           {canManage && (
             <button
               type="button"
@@ -219,7 +184,7 @@ export default function AssetLibraryClient({ categories, assets, units, canManag
           <div className="min-w-[150px] flex-1 sm:w-[190px] sm:flex-none"><SelectDropdown label="Production" value={unit} onChange={setUnit} buttonClassName={cell}
             options={[{ value: 'all', label: 'ALL Production' }, { value: 'shared', label: 'Semua production Canva' }, ...units.map((u) => ({ value: u.id, label: u.name }))]} /></div>
           <div className="min-w-[130px] flex-1 sm:w-[170px] sm:flex-none"><SelectDropdown label="Urutkan" value={sort} onChange={setSort} buttonClassName={`${cell} ${canManage ? '' : 'border-r-0'}`}
-            options={[{ value: 'updated', label: 'Terbaru' }, { value: 'title', label: 'Judul A–Z' }, { value: 'used', label: 'Paling dipakai' }]} /></div>
+            options={[{ value: 'updated', label: 'Terbaru' }, { value: 'title', label: 'Judul A–Z' }]} /></div>
           {canManage && (
             <div className="min-w-[110px] flex-1 sm:w-[140px] sm:flex-none"><SelectDropdown label="Status" value={show} onChange={setShow} buttonClassName={`${cell} border-r-0`}
               options={[{ value: 'active', label: 'Aktif' }, { value: 'archived', label: 'Arsip' }]} /></div>
@@ -236,7 +201,7 @@ export default function AssetLibraryClient({ categories, assets, units, canManag
             </p>
             <p className="max-w-sm text-xs text-gray-500 dark:text-gray-400">
               {categoryEmpty
-                ? canManage ? 'Tambahkan aset Canva agar designer bisa memakainya di Design Brief.' : 'Aset akan muncul di sini setelah ditambahkan tim.'
+                ? canManage ? 'Tambahkan aset Canva agar designer bisa mengambilnya dari sini.' : 'Aset akan muncul di sini setelah ditambahkan tim.'
                 : 'Ubah kata kunci, production, atau status untuk melihat aset lain.'}
             </p>
             {categoryEmpty && canManage && show === 'active' && (
@@ -270,14 +235,11 @@ export default function AssetLibraryClient({ categories, assets, units, canManag
                     {a.pages != null && (
                       <span className="absolute bottom-2 right-2 bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white">{a.pages} hlm</span>
                     )}
-                    {a.syncStatus === 'ERROR' && canEditAsset(a) && (
-                      <span className="absolute left-2 top-2 bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Gagal sync</span>
-                    )}
                   </div>
                   <div className="flex flex-col gap-1.5 px-3.5 pb-3.5 pt-3">
                     <span className="text-[13px] font-bold leading-snug text-gray-900 group-hover:text-[#ff5e1f] dark:text-white">{a.title}</span>
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {a.categoryName} · {a.productionNames.length ? a.productionNames.join(', ') : 'Semua production Canva'}{a.usedCount > 0 ? ` · ${a.usedCount} task` : ''}
+                      {a.categoryName} · {a.productionNames.length ? a.productionNames.join(', ') : 'Semua production Canva'}
                     </span>
                     {a.tags.length > 0 && (
                       <span className="flex flex-wrap gap-1">
@@ -311,7 +273,6 @@ export default function AssetLibraryClient({ categories, assets, units, canManag
           units={formUnits}
           allowShared={manageAll}
           defaultCategoryId={tab !== 'all' ? tab : categories[0]?.id}
-          notionConnected={sync.connected}
           onClose={() => setDrawer(drawer.mode === 'edit' ? { mode: 'detail', id: drawer.id } : null)}
           onSaved={(id) => { router.refresh(); setDrawer({ mode: 'detail', id }); }}
         />

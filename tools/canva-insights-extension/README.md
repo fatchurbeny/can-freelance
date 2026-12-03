@@ -8,10 +8,12 @@ Kenapa extension, bukan script terjadwal: Chrome yang dikendalikan Playwright me
 
 ## Pasang (sekali per profil Chrome)
 
+Zip terbaru bisa diunduh dari dashboard: **Notion Config › Extension** (`/notion-config?tab=extension`, perlu login). Zip dibuat ulang oleh `scripts/pack-extension.sh` di setiap `npm run build`, jadi ikut versi yang dideploy.
+
 1. Buka `chrome://extensions`, aktifkan **Developer mode**.
-2. **Load unpacked** → pilih folder `tools/canva-insights-extension/`.
+2. **Load unpacked** → pilih folder `tools/canva-insights-extension/` (atau folder hasil ekstrak zip; untuk update, timpa isi folder yang sama lalu Reload agar ID extension dan pengaturan tidak berubah).
 3. Buka **Details → Extension options** (atau klik ikon extension → Buka Pengaturan):
-   - URL dashboard: `https://portal.fatchurbeny.com/can-freelance` (lokal: `http://127.0.0.1:3002/can-freelance`).
+   - URL dashboard: `https://portal.meetimpro.site` (lokal: `http://127.0.0.1:3002`). Sejak 1.2.0, URL lama `https://portal.fatchurbeny.com` yang tersimpan otomatis diganti saat extension di-reload; domain lama tetap dialihkan 308.
    - Token: nilai `INSIGHTS_INGEST_TOKEN` server (VPS: `.next/standalone/.env`).
    - Nama perangkat: mis. `macbook-beni` (muncul di status sync).
    - Sinkron otomatis harian: aktif, jam `12:00` (profil berikutnya 12:15, 12:30, … agar tidak bersamaan).
@@ -26,7 +28,7 @@ URL dashboard lain harus ditambahkan dulu ke `host_permissions` di `manifest.jso
 2. Buka dashboard Creator (`canva.com/creators/template/dashboard/dashboard`) atau klik **Buka dashboard Creator** di popup.
 3. Klik ikon extension → **Sinkronkan sekarang**. Brand dikenali otomatis dari dashboard.
    - Sinkron **pertama** tiap brand: centang **Ambil 365 hari**.
-   - Selanjutnya cukup tanpa centang (mengambil ulang 14 hari terakhir).
+   - Selanjutnya cukup tanpa centang (mengambil ulang 14 hari terakhir, hanya untuk template yang aktif 90 hari terakhir).
 4. Biarkan tab Canva terbuka sampai selesai. Sinkron 14 hari ±5–10 menit per brand; 365 hari ±1 jam (tiap request diberi jeda 1–2 detik). Popup boleh ditutup.
 
 ### Membaca status
@@ -38,6 +40,8 @@ URL dashboard lain harus ditambahkan dulu ke `host_permissions` di `manifest.jso
 - **Log teknis** ada di bagian bawah popup (dilipat).
 
 Diuji juga untuk **Yab** (Chromium), yang menolak `storage.local.set` ("Exceeded storage quota"). Status sinkron hanya ada di memori service worker dan dibaca popup/panel lewat pesan `getStatus`; `storage.local` hanya untuk pengaturan, riwayat & hasil terakhir, dan kegagalannya tidak menghentikan sinkron. `test/background-e2e.mjs` dengan `FAIL_STORAGE=1` menguji kondisi ini.
+
+Bila dashboard sedang restart (502/503/504, jaringan putus), tiap request ke dashboard dicoba lagi hingga 5 kali dalam ±2 menit (log: "coba lagi ke-N"); baru setelah itu sinkron gagal.
 
 Jangan memuat ulang (reload) extension saat sinkron berjalan: prosesnya terputus. Data yang sudah masuk tetap tersimpan; sinkronkan lagi untuk melanjutkan.
 

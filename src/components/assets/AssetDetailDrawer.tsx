@@ -2,12 +2,11 @@
 
 import { useEffect, useTransition } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, ExternalLink, LayoutGrid, X } from 'lucide-react';
+import { Copy, Eye, LayoutGrid, Pencil, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { setAssetStatusAction } from '@/app/actions/assets';
 import type { AssetRow } from '@/lib/asset-library';
 import CanvaEmbed from './CanvaEmbed';
-import InfoTip from '../InfoTip';
 
 interface Props {
   asset: AssetRow;
@@ -19,12 +18,6 @@ interface Props {
 
 const labelCell = 'flex w-[150px] shrink-0 items-center border-r border-[#f0f0f0] bg-gray-50/50 px-5 py-2.5 text-xs font-bold text-gray-500 dark:border-[#272a34] dark:bg-[#16181d]/50 dark:text-gray-400';
 const valueCell = 'flex min-w-0 flex-1 items-center px-5 py-2.5 text-xs font-bold text-gray-900 dark:text-white';
-
-const SYNC_LABEL: Record<string, { text: string; dot: string }> = {
-  SYNCED: { text: 'Tersinkron', dot: 'bg-[#00a67d]' },
-  PENDING_PUSH: { text: 'Menunggu dikirim', dot: 'bg-amber-500' },
-  ERROR: { text: 'Gagal terkirim (dicoba lagi saat sync)', dot: 'bg-rose-500' },
-};
 
 export default function AssetDetailDrawer({ asset, canManage, onClose, onEdit, onChanged }: Props) {
   const [pending, startTransition] = useTransition();
@@ -50,7 +43,6 @@ export default function AssetDetailDrawer({ asset, canManage, onClose, onEdit, o
     });
 
   if (typeof window === 'undefined') return null;
-  const sync = SYNC_LABEL[asset.syncStatus] ?? SYNC_LABEL.PENDING_PUSH;
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex justify-end" role="dialog" aria-modal="true" aria-label={`Detail aset ${asset.title}`}>
@@ -77,16 +69,16 @@ export default function AssetDetailDrawer({ asset, canManage, onClose, onEdit, o
           <div className="space-y-2.5 border-b border-[#f0f0f0] p-5 dark:border-[#272a34]">
             <CanvaEmbed previewUrl={asset.previewUrl} title={asset.title} />
             <div className="flex flex-wrap gap-2">
-              {asset.editUrl && (
-                <a
-                  href={asset.editUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-h-11 flex-[1_1_200px] items-center justify-center gap-2 bg-[#ff5e1f] px-4 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#ff7038]"
-                >
-                  Buka di Canva <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              )}
+              {/* Ada link edit → buka editor (ikon edit); hanya public view link → buka preview (ikon view) */}
+              <a
+                href={asset.editUrl ?? asset.previewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-11 flex-[1_1_200px] items-center justify-center gap-2 bg-[#ff5e1f] px-4 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#ff7038]"
+              >
+                {asset.editUrl ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                {asset.editUrl ? 'Edit di Canva' : 'Lihat di Canva'}
+              </a>
               <button
                 type="button"
                 onClick={copy}
@@ -95,9 +87,11 @@ export default function AssetDetailDrawer({ asset, canManage, onClose, onEdit, o
                 <Copy className="h-3.5 w-3.5" /> Salin Link
               </button>
             </div>
-            {asset.editUrl && (
-              <p className="text-xs text-gray-500 dark:text-gray-400">Buka di Canva memakai link edit dan perlu login akun tim. Preview di atas tidak perlu login.</p>
-            )}
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {asset.editUrl
+                ? 'Edit di Canva memakai link edit dan perlu login akun tim. Preview di atas tidak perlu login.'
+                : 'Aset ini belum punya link edit, jadi hanya bisa dilihat (public view link, tanpa login).'}
+            </p>
           </div>
 
           <dl className="divide-y divide-[#f0f0f0] border-b border-[#f0f0f0] dark:divide-[#272a34] dark:border-[#272a34]">
@@ -114,19 +108,6 @@ export default function AssetDetailDrawer({ asset, canManage, onClose, onEdit, o
             <div className="flex min-h-11">
               <dt className={labelCell}>Catatan</dt>
               <dd className={`${valueCell} whitespace-pre-wrap font-medium leading-relaxed`}>{asset.notes || <span className="text-gray-400">—</span>}</dd>
-            </div>
-            <div className="flex min-h-11">
-              <dt className={`${labelCell} gap-1.5`}>Dipakai di<InfoTip label="Dipakai di">Dihitung dari section Assets di brief &amp; relation Notion.</InfoTip></dt>
-              <dd className={valueCell}>{asset.usedCount} task</dd>
-            </div>
-            <div className="flex min-h-11">
-              <dt className={labelCell}>Notion</dt>
-              <dd className={`${valueCell} flex-wrap justify-between gap-2`}>
-                <span className="flex items-center gap-2"><span aria-hidden className={`h-2 w-2 ${sync.dot}`} />{sync.text}</span>
-                {asset.notionUrl && (
-                  <a href={asset.notionUrl} target="_blank" rel="noopener noreferrer" className="text-[#ff5e1f] hover:underline">Buka di Notion</a>
-                )}
-              </dd>
             </div>
           </dl>
         </div>

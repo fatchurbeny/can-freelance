@@ -6,7 +6,7 @@
  */
 import { CanvaHttpError, ENDPOINTS, PaginationError, SESSION_HEADERS, buildUrl, parseCanvaJson } from './lib/canva.js';
 import { collectBrand, STAGES } from './lib/collect-brand.js';
-import { createServerClient, ServerAuthError } from './lib/server.js';
+import { createServerClient, migrateBaseUrl, ServerAuthError } from './lib/server.js';
 import { DEFAULT_SCHEDULE_TIME, missedToday, nextSlot } from './lib/schedule.js';
 import { log, politeDelay, setLogSink, sleep } from './lib/util.js';
 
@@ -218,7 +218,17 @@ async function runSync(tabId, { backfill }) {
   if (!brandId) throw Object.assign(new Error('Brand tidak terbaca dari dashboard.'), { hint: 'Muat ulang dashboard Creator lalu coba lagi.' });
   await setStatus({ brandId });
 
-  const client = createServerClient({ ...settings, host: settings.host || 'chrome-extension', collectorVersion: COLLECTOR_VERSION });
+  const client = createServerClient({
+    ...settings,
+    host: settings.host || 'chrome-extension',
+    collectorVersion: COLLECTOR_VERSION,
+    // Dashboard sedang restart: tunggu, dan tetap kirim tanda hidup agar popup tidak menganggap macet.
+    onRetry(reason, attempt, waitMs) {
+      log('WARN', `${reason}; coba lagi ke-${attempt} dalam ${waitMs / 1000} dtk`);
+      lastBeat = Date.now();
+      setStatus({ heartbeatAt: lastBeat });
+    },
+  });
   const progress = { batches: 0, rows: 0 };
   const server = {
     ...client,
@@ -259,7 +269,7 @@ async function runSync(tabId, { backfill }) {
     status = summary.rejected > 0 ? 'ERROR' : 'OK';
     message = `${summary.templates.toLocaleString('id-ID')} template, ${summary.rows.toLocaleString('id-ID')} baris data dalam ${summary.batches.toLocaleString('id-ID')} halaman${
       summary.rejected ? `; ${summary.rejected} halaman ditolak server` : ''
-    }.`;
+    }${summary.skippedRows ? `; ${summary.skippedRows.toLocaleString('id-ID')} baris tak terbaca dilewati (lihat Log teknis)` : ''}.${summary.firstRejectError ? ` Alasan pertama: ${summary.firstRejectError}` : ''}`;
     if (summary.rejected) hint = 'Sebagian data ditolak dashboard. Data lain tetap tersimpan; kabari admin.';
   } catch (e) {
     ({ status, message, hint } = explainError(e));
@@ -365,7 +375,21 @@ async function runScheduled() {
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM) runScheduled();
 });
-chrome.runtime.onInstalled.addListener(() => scheduleAlarm());
+/** 1.2.0: pindahkan URL dashboard tersimpan dari domain lama ke portal.meetimpro.site. */
+async function migrateSettings() {
+  const { settings } = await chrome.storage.local.get('settings').catch(() => ({}));
+  if (!settings?.baseUrl) return;
+  const next = migrateBaseUrl(settings.baseUrl);
+  if (next !== settings.baseUrl) {
+    await chrome.storage.local.set({ settings: { ...settings, baseUrl: next } });
+    log('INFO', `URL dashboard dipindah ke ${next}`);
+  }
+}
+
+chrome.runtime.onInstalled.addListener(async () => {
+  await migrateSettings();
+  await scheduleAlarm();
+});
 chrome.runtime.onStartup.addListener(async () => {
   await scheduleAlarm();
   const { enabled, time, ready } = await scheduleSettings();

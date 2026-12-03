@@ -343,7 +343,7 @@ Dokumen ini mencatat histori bug, edge cases, serta aturan layout CSS/React untu
   4. **Notion Image Markdown Translation (`src/app/actions/qa.ts`)**:
      - Saat markdown memuat syntax `![alt](url)`, parser otomatis menghasilkan Notion block berjenis `image` (`external.url`) sehingga gambar acuan desain tampil utuh di Notion di atas strip palet warna.
 
-### 34. Asset Library: preview & cover Canva tanpa login
+### 34. Asset Library: preview & cover Canva tanpa login (fitur dihapus 2026-11-14; catatan tetap berlaku untuk link Canva)
 * **Preview**: public view link + `?embed` bisa di-iframe tanpa login; link `/edit` selalu minta login. Token edit ≠ token view, jadi view link tidak bisa diturunkan dari edit link → form menolak `/edit` di kolom Public View.
 * **Cover**: `og:image` halaman view Canva hanya logo generik (`fb_cover-1.jpg`), dan `…/screen?type=thumbnail` ditolak (403) bila diminta dari server. Browser bisa memuatnya langsung, jadi cover default = `toCanvaThumbnailUrl(previewUrl)` dimuat client; upload opsional menimpa. Judul diambil dari oEmbed (`/_oembed`, berhasil dari server).
 * **Escape di iframe**: saat fokus di dalam iframe Canva, keydown tidak sampai ke halaman; Escape baru bekerja setelah fokus kembali ke halaman.
@@ -357,3 +357,13 @@ Dokumen ini mencatat histori bug, edge cases, serta aturan layout CSS/React untu
 ### 36. Database di dalam sub-page tidak terbaca saat "Pindai"
 * **Masalah**: "Canva Assets (1)" di page Impro-Freelance adalah **sub-page** (`child_page`) yang berisi database, bukan blok `child_database` langsung. `listChildDatabases` hanya membaca anak langsung, jadi database itu tidak terdaftar dan tidak muncul di pilihan impor Asset Library (harus tempel link).
 * **Solusi**: `listChildDatabases(pageId, pageDepth = 1)` ikut membaca isi kolom/toggle/callout/synced block dan sub-page satu tingkat; database tunggal di sub-page diberi nama sub-page-nya. Sub-tab Impor punya tautan **Pindai ulang page** (menjalankan pindai semua page terdaftar).
+
+### 37. Escape di drawer bersusun menutup semua drawer
+* **Masalah**: drawer induk (`TaskDetailSheet`) memasang `keydown` Escape di `window` (fase bubble) → saat drawer editor terbuka, Escape menutup drawer task sekaligus.
+* **Solusi**: drawer anak memasang listener Escape di `window` dengan `capture: true` lalu `e.stopImmediatePropagation()` sebelum menutup dirinya, sehingga listener bubble milik induk tidak terpanggil (`DesignBriefEditorDrawer.tsx`). Pola sama berlaku untuk dropdown/drawer lain yang ditumpuk di atas drawer.
+* **Catatan**: palet di brief dibaca berurutan dari baris `Swatches` lalu role ditempelkan dari baris role (`parseColors` di `DesignBriefPreview.tsx`). Mengubah urutan role (tombol **Acak**, `shufflePaletteMarkdown` di `brief-parser.ts`) wajib menulis ulang keduanya secara konsisten.
+
+### 38. Warning Turbopack "Encountered unexpected file in NFT list" (seluruh proyek ikut ke build standalone)
+* **Masalah**: `/api/uploads/[filename]` membaca file dengan path runtime (`path.join(process.cwd(), 'storage', 'uploads', nama)` lalu `fs.existsSync`/`readFileSync`). File tracing Turbopack tidak bisa membatasinya, jadi `src/`, `scratch/`, `docs/`, `tools/`, `backups/` (termasuk data ekspor) ikut ke `.next/standalone` dan terkirim ke VPS.
+* **Solusi** (`2a4544b`): tandai **`process.cwd()` di `path.join` dan argumen `fs.*`** dengan `/*turbopackIgnore: true*/` (`src/app/api/uploads/[filename]/route.ts`, `src/lib/upload-storage.ts`). Komentar hanya di `path.join` tidak cukup; menyimpan `process.cwd()` ke variabel dulu juga menghilangkan efeknya. Hasil: trace route 546 → 95 file, standalone 1.052 → 554 file di luar `node_modules`, paket rilis 21 → 17 MB.
+* **Aturan**: baca/tulis file yang hanya ada saat runtime (upload, data) → pakai komentar itu. File tetap yang memang harus ikut build (`graph.json`, `docs/knowledge/session-handover.md`) biarkan tanpa komentar. Cek setelah build: `grep -c "unexpected file in NFT" <log build>` harus 0, dan `ls -A .next/standalone` tidak berisi `src/`.

@@ -1,6 +1,6 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-10-29T08:25:32.060Z",
+  "generatedAt": "2026-12-03T05:28:42.630Z",
   "nodes": [
     {
       "id": "page:/account-team",
@@ -17,14 +17,6 @@
       "group": "Server Actions & Lib",
       "filepath": "src/app/actions/approval-payroll.ts",
       "details": "Server Actions for Payroll calculations & status toggles"
-    },
-    {
-      "id": "action:asset-report",
-      "label": "asset-report.ts",
-      "type": "action",
-      "group": "Server Actions & Lib",
-      "filepath": "src/app/actions/asset-report.ts",
-      "details": "Server Actions in src/app/actions/asset-report.ts"
     },
     {
       "id": "action:assets",
@@ -67,6 +59,14 @@
       "details": "Server Actions in src/app/actions/canva-insights.ts"
     },
     {
+      "id": "action:design-outputs",
+      "label": "design-outputs.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/actions/design-outputs.ts",
+      "details": "Server Actions in src/app/actions/design-outputs.ts"
+    },
+    {
       "id": "action:designer",
       "label": "designer.ts",
       "type": "action",
@@ -81,6 +81,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/app/actions/editor-sessions.ts",
       "details": "Server Actions in src/app/actions/editor-sessions.ts"
+    },
+    {
+      "id": "action:elements",
+      "label": "elements.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/actions/elements.ts",
+      "details": "Server Actions in src/app/actions/elements.ts"
     },
     {
       "id": "action:email-notification",
@@ -179,6 +187,22 @@
       "details": "Server Actions in src/app/actions/user-management.ts"
     },
     {
+      "id": "api:/brief/[taskId]/outputs",
+      "label": "API /api/brief/[taskId]/outputs",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/api/brief/[taskId]/outputs/route.ts",
+      "details": "Route Handler (/api/brief/[taskId]/outputs)"
+    },
+    {
+      "id": "api:/brief/[taskId]",
+      "label": "API /api/brief/[taskId]",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/api/brief/[taskId]/route.ts",
+      "details": "Route Handler (/api/brief/[taskId])"
+    },
+    {
       "id": "api:/dropbox/oauth/callback",
       "label": "API /api/dropbox/oauth/callback",
       "type": "action",
@@ -193,6 +217,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/app/api/dropbox/oauth/start/route.ts",
       "details": "Route Handler (/api/dropbox/oauth/start)"
+    },
+    {
+      "id": "api:/elements/thumb/[mediaId]",
+      "label": "API /api/elements/thumb/[mediaId]",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/api/elements/thumb/[mediaId]/route.ts",
+      "details": "Route Handler (/api/elements/thumb/[mediaId])"
     },
     {
       "id": "api:/email-sync",
@@ -217,6 +249,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/app/api/google/oauth/start/route.ts",
       "details": "Route Handler (/api/google/oauth/start)"
+    },
+    {
+      "id": "api:/impro/handoff",
+      "label": "API /api/impro/handoff",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/api/impro/handoff/route.ts",
+      "details": "Route Handler (/api/impro/handoff)"
     },
     {
       "id": "api:/insights/ingest",
@@ -289,14 +329,6 @@
       "group": "Server Actions & Lib",
       "filepath": "src/app/api/uploads/[filename]/route.ts",
       "details": "Route Handler (/api/uploads/[filename])"
-    },
-    {
-      "id": "page:/asset-report",
-      "label": "asset-report Page",
-      "type": "page",
-      "group": "App Router Pages",
-      "filepath": "src/app/asset-report/page.tsx",
-      "details": "Next.js 16 App Router Page (/asset-report)"
     },
     {
       "id": "page:/assets",
@@ -539,22 +571,6 @@
       "details": "React UI Component in src/components/AppSidebar.tsx"
     },
     {
-      "id": "component:AssetReportClient",
-      "label": "AssetReportClient",
-      "type": "component",
-      "group": "React Components",
-      "filepath": "src/components/asset-report/AssetReportClient.tsx",
-      "details": "React UI Component in src/components/asset-report/AssetReportClient.tsx"
-    },
-    {
-      "id": "component:AssetUsageDrawer",
-      "label": "AssetUsageDrawer",
-      "type": "component",
-      "group": "React Components",
-      "filepath": "src/components/asset-report/AssetUsageDrawer.tsx",
-      "details": "React UI Component in src/components/asset-report/AssetUsageDrawer.tsx"
-    },
-    {
       "id": "component:asset-ui",
       "label": "asset-ui",
       "type": "component",
@@ -587,30 +603,6 @@
       "details": "React UI Component in src/components/assets/AssetLibraryClient.tsx"
     },
     {
-      "id": "component:AssetLibraryNotionCard",
-      "label": "AssetLibraryNotionCard",
-      "type": "component",
-      "group": "React Components",
-      "filepath": "src/components/assets/AssetLibraryNotionCard.tsx",
-      "details": "React UI Component in src/components/assets/AssetLibraryNotionCard.tsx"
-    },
-    {
-      "id": "component:AssetPicker",
-      "label": "AssetPicker",
-      "type": "component",
-      "group": "React Components",
-      "filepath": "src/components/assets/AssetPicker.tsx",
-      "details": "React UI Component in src/components/assets/AssetPicker.tsx"
-    },
-    {
-      "id": "component:BriefAssetsList",
-      "label": "BriefAssetsList",
-      "type": "component",
-      "group": "React Components",
-      "filepath": "src/components/assets/BriefAssetsList.tsx",
-      "details": "React UI Component in src/components/assets/BriefAssetsList.tsx"
-    },
-    {
       "id": "component:CanvaEmbed",
       "label": "CanvaEmbed",
       "type": "component",
@@ -625,14 +617,6 @@
       "group": "React Components",
       "filepath": "src/components/assets/CategoryArt.tsx",
       "details": "React UI Component in src/components/assets/CategoryArt.tsx"
-    },
-    {
-      "id": "component:NotionAssetImport",
-      "label": "NotionAssetImport",
-      "type": "component",
-      "group": "React Components",
-      "filepath": "src/components/assets/NotionAssetImport.tsx",
-      "details": "React UI Component in src/components/assets/NotionAssetImport.tsx"
     },
     {
       "id": "component:ChangePinForm",
@@ -1123,6 +1107,14 @@
       "details": "React UI Component in src/components/ImageColorPalettePicker.tsx"
     },
     {
+      "id": "component:ImproLogo",
+      "label": "ImproLogo",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/ImproLogo.tsx",
+      "details": "React UI Component in src/components/ImproLogo.tsx"
+    },
+    {
       "id": "component:InfoTip",
       "label": "InfoTip",
       "type": "component",
@@ -1177,6 +1169,14 @@
       "group": "React Components",
       "filepath": "src/components/MonthCalendarPicker.tsx",
       "details": "React UI Component in src/components/MonthCalendarPicker.tsx"
+    },
+    {
+      "id": "component:ExtensionTab",
+      "label": "ExtensionTab",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/notion-config/ExtensionTab.tsx",
+      "details": "React UI Component in src/components/notion-config/ExtensionTab.tsx"
     },
     {
       "id": "component:KoneksiTab",
@@ -1603,6 +1603,38 @@
       "details": "React UI Component in src/components/task-detail/DesignBriefSection.tsx"
     },
     {
+      "id": "component:DesignOutputsList",
+      "label": "DesignOutputsList",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/task-detail/DesignOutputsList.tsx",
+      "details": "React UI Component in src/components/task-detail/DesignOutputsList.tsx"
+    },
+    {
+      "id": "component:ElementPicker",
+      "label": "ElementPicker",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/task-detail/ElementPicker.tsx",
+      "details": "React UI Component in src/components/task-detail/ElementPicker.tsx"
+    },
+    {
+      "id": "component:ReferenceImageUploader",
+      "label": "ReferenceImageUploader",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/task-detail/ReferenceImageUploader.tsx",
+      "details": "React UI Component in src/components/task-detail/ReferenceImageUploader.tsx"
+    },
+    {
+      "id": "component:SendBriefButton",
+      "label": "SendBriefButton",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/task-detail/SendBriefButton.tsx",
+      "details": "React UI Component in src/components/task-detail/SendBriefButton.tsx"
+    },
+    {
       "id": "component:TaskShareButton",
       "label": "TaskShareButton",
       "type": "component",
@@ -1731,14 +1763,6 @@
       "details": "Server/shared library in src/lib/api-auth.ts"
     },
     {
-      "id": "lib:asset-brief",
-      "label": "asset-brief.ts",
-      "type": "action",
-      "group": "Server Actions & Lib",
-      "filepath": "src/lib/asset-brief.ts",
-      "details": "Server/shared library in src/lib/asset-brief.ts"
-    },
-    {
       "id": "lib:asset-library",
       "label": "asset-library.ts",
       "type": "action",
@@ -1755,14 +1779,6 @@
       "details": "Server/shared library in src/lib/asset-productions.ts"
     },
     {
-      "id": "lib:asset-report",
-      "label": "asset-report.ts",
-      "type": "action",
-      "group": "Server Actions & Lib",
-      "filepath": "src/lib/asset-report.ts",
-      "details": "Server/shared library in src/lib/asset-report.ts"
-    },
-    {
       "id": "lib:background-sync",
       "label": "background-sync.ts",
       "type": "action",
@@ -1777,6 +1793,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/lib/base-path.ts",
       "details": "Server/shared library in src/lib/base-path.ts"
+    },
+    {
+      "id": "lib:brief-extract",
+      "label": "brief-extract.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/brief-extract.ts",
+      "details": "Server/shared library in src/lib/brief-extract.ts"
     },
     {
       "id": "lib:canva-email-parser",
@@ -1947,6 +1971,14 @@
       "details": "Server/shared library in src/lib/dropbox.ts"
     },
     {
+      "id": "lib:element-categories",
+      "label": "element-categories.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/element-categories.ts",
+      "details": "Server/shared library in src/lib/element-categories.ts"
+    },
+    {
       "id": "lib:encryption",
       "label": "encryption.ts",
       "type": "action",
@@ -1979,20 +2011,20 @@
       "details": "Server/shared library in src/lib/imap-client.ts"
     },
     {
-      "id": "lib:notion-asset-import",
-      "label": "notion-asset-import.ts",
+      "id": "lib:impro-elements",
+      "label": "impro-elements.ts",
       "type": "action",
       "group": "Server Actions & Lib",
-      "filepath": "src/lib/notion-asset-import.ts",
-      "details": "Server/shared library in src/lib/notion-asset-import.ts"
+      "filepath": "src/lib/impro-elements.ts",
+      "details": "Server/shared library in src/lib/impro-elements.ts"
     },
     {
-      "id": "lib:notion-assets",
-      "label": "notion-assets.ts",
+      "id": "lib:impro-sso",
+      "label": "impro-sso.ts",
       "type": "action",
       "group": "Server Actions & Lib",
-      "filepath": "src/lib/notion-assets.ts",
-      "details": "Server/shared library in src/lib/notion-assets.ts"
+      "filepath": "src/lib/impro-sso.ts",
+      "details": "Server/shared library in src/lib/impro-sso.ts"
     },
     {
       "id": "lib:notion-body-blocks",
@@ -2113,6 +2145,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/lib/production-tab-access.ts",
       "details": "Server/shared library in src/lib/production-tab-access.ts"
+    },
+    {
+      "id": "lib:public-origin",
+      "label": "public-origin.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/public-origin.ts",
+      "details": "Server/shared library in src/lib/public-origin.ts"
     },
     {
       "id": "action:queries",
@@ -2265,6 +2305,14 @@
       "group": "Prisma DB Models",
       "filepath": "prisma/schema.prisma",
       "details": "Prisma model TaskShareLink (table task_share_links)"
+    },
+    {
+      "id": "model:TaskDesignOutput",
+      "label": "TaskDesignOutput Model",
+      "type": "model",
+      "group": "Prisma DB Models",
+      "filepath": "prisma/schema.prisma",
+      "details": "Prisma model TaskDesignOutput (table task_design_outputs)"
     },
     {
       "id": "model:TaskCanvaLink",
@@ -2489,14 +2537,6 @@
       "group": "Prisma DB Models",
       "filepath": "prisma/schema.prisma",
       "details": "Prisma model AssetProduction (table asset_productions)"
-    },
-    {
-      "id": "model:TaskAsset",
-      "label": "TaskAsset Model",
-      "type": "model",
-      "group": "Prisma DB Models",
-      "filepath": "prisma/schema.prisma",
-      "details": "Prisma model TaskAsset (table task_assets)"
     },
     {
       "id": "rule:qty-pages",
@@ -2783,30 +2823,6 @@
       "confidence": "EXTRACTED"
     },
     {
-      "source": "action:asset-report",
-      "target": "lib:prisma",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:asset-report",
-      "target": "lib:access",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:asset-report",
-      "target": "lib:asset-report",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:asset-report",
-      "target": "model:AssetCategory",
-      "relation": "queries",
-      "confidence": "EXTRACTED"
-    },
-    {
       "source": "action:assets",
       "target": "lib:prisma",
       "relation": "invokes",
@@ -2821,12 +2837,6 @@
     {
       "source": "action:assets",
       "target": "lib:permissions",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:assets",
-      "target": "lib:background-sync",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -2850,30 +2860,6 @@
     },
     {
       "source": "action:assets",
-      "target": "lib:notion-provision",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:assets",
-      "target": "lib:encryption",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:assets",
-      "target": "lib:notion-asset-import",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:assets",
-      "target": "lib:notion-assets",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:assets",
       "target": "model:AssetCategory",
       "relation": "queries",
       "confidence": "EXTRACTED"
@@ -2887,12 +2873,6 @@
     {
       "source": "action:assets",
       "target": "model:Asset",
-      "relation": "queries",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:assets",
-      "target": "model:NotionDatabase",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },
@@ -2911,6 +2891,12 @@
     {
       "source": "action:auth",
       "target": "lib:pin",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:auth",
+      "target": "lib:pin-rules",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -3113,6 +3099,30 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "action:design-outputs",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:design-outputs",
+      "target": "lib:access",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:design-outputs",
+      "target": "model:Task",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:design-outputs",
+      "target": "model:TaskDesignOutput",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "action:designer",
       "target": "lib:access",
       "relation": "invokes",
@@ -3158,6 +3168,36 @@
       "source": "action:editor-sessions",
       "target": "lib:access",
       "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:elements",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:elements",
+      "target": "lib:access",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:elements",
+      "target": "lib:impro-elements",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:elements",
+      "target": "lib:element-categories",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:elements",
+      "target": "model:Account",
+      "relation": "queries",
       "confidence": "EXTRACTED"
     },
     {
@@ -3264,24 +3304,6 @@
     },
     {
       "source": "action:notion-config",
-      "target": "lib:background-sync",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:notion-config",
-      "target": "lib:notion-assets",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:notion-config",
-      "target": "lib:asset-productions",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:notion-config",
       "target": "model:NotionConfig",
       "relation": "queries",
       "confidence": "EXTRACTED"
@@ -3301,12 +3323,6 @@
     {
       "source": "action:notion-config",
       "target": "model:NotionDatabase",
-      "relation": "queries",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:notion-config",
-      "target": "model:Asset",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },
@@ -3433,24 +3449,6 @@
     {
       "source": "action:production-unit",
       "target": "lib:notion-registry",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:production-unit",
-      "target": "lib:notion-assets",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:production-unit",
-      "target": "lib:background-sync",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:production-unit",
-      "target": "lib:asset-productions",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -3601,12 +3599,6 @@
     {
       "source": "action:qa",
       "target": "lib:notion-task-properties",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:qa",
-      "target": "lib:notion-assets",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -3845,6 +3837,42 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "api:/brief/[taskId]/outputs",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/brief/[taskId]/outputs",
+      "target": "lib:impro-sso",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/brief/[taskId]/outputs",
+      "target": "model:TaskDesignOutput",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/brief/[taskId]",
+      "target": "lib:impro-sso",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/brief/[taskId]",
+      "target": "lib:brief-extract",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/brief/[taskId]",
+      "target": "lib:permissions",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "api:/dropbox/oauth/callback",
       "target": "lib:dropbox",
       "relation": "invokes",
@@ -3857,6 +3885,12 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "api:/dropbox/oauth/callback",
+      "target": "lib:public-origin",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "api:/dropbox/oauth/start",
       "target": "lib:dropbox",
       "relation": "invokes",
@@ -3865,6 +3899,24 @@
     {
       "source": "api:/dropbox/oauth/start",
       "target": "lib:api-auth",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/dropbox/oauth/start",
+      "target": "lib:public-origin",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/elements/thumb/[mediaId]",
+      "target": "lib:api-auth",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/elements/thumb/[mediaId]",
+      "target": "lib:impro-elements",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -3894,6 +3946,12 @@
     },
     {
       "source": "api:/google/oauth/callback",
+      "target": "lib:public-origin",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/google/oauth/callback",
       "target": "lib:google-oauth",
       "relation": "invokes",
       "confidence": "EXTRACTED"
@@ -3914,6 +3972,42 @@
       "source": "api:/google/oauth/start",
       "target": "lib:api-auth",
       "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/google/oauth/start",
+      "target": "lib:public-origin",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/impro/handoff",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/impro/handoff",
+      "target": "lib:access",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/impro/handoff",
+      "target": "lib:permissions",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/impro/handoff",
+      "target": "lib:impro-sso",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/impro/handoff",
+      "target": "model:Task",
+      "relation": "queries",
       "confidence": "EXTRACTED"
     },
     {
@@ -4061,32 +4155,8 @@
       "confidence": "EXTRACTED"
     },
     {
-      "source": "page:/asset-report",
-      "target": "component:TopBar",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "page:/asset-report",
-      "target": "component:AssetReportClient",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "page:/asset-report",
-      "target": "lib:access",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "page:/asset-report",
-      "target": "lib:asset-library",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "page:/asset-report",
-      "target": "lib:asset-report",
+      "source": "api:/upload",
+      "target": "lib:public-origin",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -4913,66 +4983,6 @@
       "confidence": "EXTRACTED"
     },
     {
-      "source": "component:AssetReportClient",
-      "target": "component:SelectDropdown",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetReportClient",
-      "target": "component:InfoTip",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetReportClient",
-      "target": "component:CategoryArt",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetReportClient",
-      "target": "component:asset-ui",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetReportClient",
-      "target": "lib:asset-report",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetReportClient",
-      "target": "component:AssetUsageDrawer",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetUsageDrawer",
-      "target": "action:asset-report",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetUsageDrawer",
-      "target": "component:asset-ui",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetUsageDrawer",
-      "target": "lib:asset-report",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetUsageDrawer",
-      "target": "component:AssetReportClient",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
       "source": "component:asset-ui",
       "target": "lib:base-path",
       "relation": "invokes",
@@ -4999,12 +5009,6 @@
     {
       "source": "component:AssetDetailDrawer",
       "target": "component:CanvaEmbed",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetDetailDrawer",
-      "target": "component:InfoTip",
       "relation": "renders",
       "confidence": "EXTRACTED"
     },
@@ -5117,140 +5121,8 @@
       "confidence": "EXTRACTED"
     },
     {
-      "source": "component:AssetLibraryNotionCard",
-      "target": "component:SelectDropdown",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetLibraryNotionCard",
-      "target": "action:notion-config",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetLibraryNotionCard",
-      "target": "component:asset-ui",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetLibraryNotionCard",
-      "target": "component:NotionAssetImport",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetLibraryNotionCard",
-      "target": "component:SubTabs",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetPicker",
-      "target": "action:assets",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetPicker",
-      "target": "lib:asset-library",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetPicker",
-      "target": "lib:asset-brief",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetPicker",
-      "target": "lib:canva-url",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetPicker",
-      "target": "component:CanvaEmbed",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:AssetPicker",
-      "target": "component:asset-ui",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:BriefAssetsList",
-      "target": "action:assets",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:BriefAssetsList",
-      "target": "lib:asset-brief",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:BriefAssetsList",
-      "target": "lib:canva-url",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:BriefAssetsList",
-      "target": "component:CanvaEmbed",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:BriefAssetsList",
-      "target": "component:asset-ui",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
       "source": "component:CanvaEmbed",
       "target": "lib:canva-url",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:NotionAssetImport",
-      "target": "component:SelectDropdown",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:NotionAssetImport",
-      "target": "component:PortalSelect",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:NotionAssetImport",
-      "target": "component:InfoTip",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:NotionAssetImport",
-      "target": "action:assets",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:NotionAssetImport",
-      "target": "action:notion-config",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:NotionAssetImport",
-      "target": "lib:notion-asset-import",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -5282,6 +5154,18 @@
       "source": "component:LoginForm",
       "target": "component:PinBoxes",
       "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:LoginForm",
+      "target": "lib:pin-rules",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:PinBoxes",
+      "target": "lib:pin-rules",
+      "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
@@ -5682,14 +5566,14 @@
     },
     {
       "source": "component:CreateTaskSlideModal",
-      "target": "lib:asset-brief",
-      "relation": "invokes",
+      "target": "component:brief-parser",
+      "relation": "renders",
       "confidence": "EXTRACTED"
     },
     {
       "source": "component:CreateTaskSlideModal",
-      "target": "component:brief-parser",
-      "relation": "renders",
+      "target": "lib:element-categories",
+      "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
@@ -6035,6 +5919,12 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "component:ExtensionTab",
+      "target": "component:styles",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "component:KoneksiTab",
       "target": "component:NotionConfigClient",
       "relation": "renders",
@@ -6114,12 +6004,6 @@
     },
     {
       "source": "component:NotionConfigClient",
-      "target": "component:AssetLibraryNotionCard",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:NotionConfigClient",
       "target": "component:KoneksiTab",
       "relation": "renders",
       "confidence": "EXTRACTED"
@@ -6133,6 +6017,12 @@
     {
       "source": "component:NotionConfigClient",
       "target": "component:SyncTab",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:NotionConfigClient",
+      "target": "component:ExtensionTab",
       "relation": "renders",
       "confidence": "EXTRACTED"
     },
@@ -6606,18 +6496,6 @@
     },
     {
       "source": "component:Sidebar",
-      "target": "action:asset-report",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:Sidebar",
-      "target": "component:CategoryArt",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:Sidebar",
       "target": "lib:permissions",
       "relation": "invokes",
       "confidence": "EXTRACTED"
@@ -6750,7 +6628,13 @@
     },
     {
       "source": "component:DesignBriefEditorDrawer",
-      "target": "component:AssetPicker",
+      "target": "component:ReferenceImageUploader",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:DesignBriefEditorDrawer",
+      "target": "component:ElementPicker",
       "relation": "renders",
       "confidence": "EXTRACTED"
     },
@@ -6758,18 +6642,6 @@
       "source": "component:DesignBriefPreview",
       "target": "component:brief-parser",
       "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:DesignBriefPreview",
-      "target": "component:BriefAssetsList",
-      "relation": "renders",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:DesignBriefPreview",
-      "target": "lib:asset-brief",
-      "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
@@ -6786,12 +6658,6 @@
     },
     {
       "source": "component:DesignBriefSection",
-      "target": "lib:asset-brief",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "component:DesignBriefSection",
       "target": "lib:checklist-qa",
       "relation": "invokes",
       "confidence": "EXTRACTED"
@@ -6800,6 +6666,54 @@
       "source": "component:DesignBriefSection",
       "target": "component:brief-parser",
       "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:DesignBriefSection",
+      "target": "lib:element-categories",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:DesignOutputsList",
+      "target": "action:design-outputs",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ElementPicker",
+      "target": "action:elements",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ElementPicker",
+      "target": "lib:base-path",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ElementPicker",
+      "target": "lib:element-categories",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ReferenceImageUploader",
+      "target": "component:brief-parser",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ReferenceImageUploader",
+      "target": "lib:color-extractor",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:SendBriefButton",
+      "target": "lib:base-path",
+      "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
@@ -6900,6 +6814,18 @@
     },
     {
       "source": "component:TaskDetailSheet",
+      "target": "component:SendBriefButton",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:TaskDetailSheet",
+      "target": "component:DesignOutputsList",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:TaskDetailSheet",
       "target": "component:FieldValueDisplay",
       "relation": "renders",
       "confidence": "EXTRACTED"
@@ -6913,6 +6839,12 @@
     {
       "source": "component:TopBar",
       "target": "component:PeriodPicker",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:TopBar",
+      "target": "component:ImproLogo",
       "relation": "renders",
       "confidence": "EXTRACTED"
     },
@@ -7062,12 +6994,6 @@
     },
     {
       "source": "lib:asset-library",
-      "target": "lib:notion-assets",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:asset-library",
       "target": "lib:asset-productions",
       "relation": "invokes",
       "confidence": "EXTRACTED"
@@ -7097,32 +7023,26 @@
       "confidence": "EXTRACTED"
     },
     {
-      "source": "lib:asset-report",
+      "source": "lib:brief-extract",
       "target": "lib:prisma",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
-      "source": "lib:asset-report",
-      "target": "lib:period-utils",
+      "source": "lib:brief-extract",
+      "target": "lib:element-categories",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
-      "source": "lib:asset-report",
-      "target": "model:AssetCategory",
-      "relation": "queries",
+      "source": "lib:brief-extract",
+      "target": "component:brief-parser",
+      "relation": "renders",
       "confidence": "EXTRACTED"
     },
     {
-      "source": "lib:asset-report",
-      "target": "model:Asset",
-      "relation": "queries",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:asset-report",
-      "target": "model:TaskAsset",
+      "source": "lib:brief-extract",
+      "target": "model:Task",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },
@@ -7182,18 +7102,6 @@
     },
     {
       "source": "lib:canva-insights/ingest",
-      "target": "model:CanvaTemplate",
-      "relation": "queries",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:canva-insights/ingest",
-      "target": "model:CanvaTemplateDaily",
-      "relation": "queries",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:canva-insights/ingest",
       "target": "model:CanvaBrandDaily",
       "relation": "queries",
       "confidence": "EXTRACTED"
@@ -7201,6 +7109,12 @@
     {
       "source": "lib:canva-insights/ingest",
       "target": "model:CanvaTierScore",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:canva-insights/ingest",
+      "target": "model:CanvaTemplate",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },
@@ -7422,6 +7336,12 @@
     },
     {
       "source": "lib:dropbox",
+      "target": "lib:public-origin",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:dropbox",
       "target": "model:DropboxConnection",
       "relation": "queries",
       "confidence": "EXTRACTED"
@@ -7433,110 +7353,56 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "lib:google-oauth",
+      "target": "lib:public-origin",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "lib:imap-client",
       "target": "lib:canva-email-parser",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
-      "source": "lib:notion-asset-import",
+      "source": "lib:impro-elements",
+      "target": "lib:element-categories",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:impro-sso",
       "target": "lib:prisma",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
-      "source": "lib:notion-asset-import",
-      "target": "lib:canva-url",
+      "source": "lib:impro-sso",
+      "target": "lib:session",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
-      "source": "lib:notion-asset-import",
-      "target": "lib:notion-provision",
+      "source": "lib:impro-sso",
+      "target": "lib:permissions",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
-      "source": "lib:notion-asset-import",
-      "target": "model:AssetCategory",
+      "source": "lib:impro-sso",
+      "target": "lib:public-origin",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:impro-sso",
+      "target": "model:User",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },
     {
-      "source": "lib:notion-asset-import",
-      "target": "model:Asset",
-      "relation": "queries",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "lib:prisma",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "lib:encryption",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "lib:notion-provision",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "lib:notion-registry",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "lib:notion-field-types",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "lib:canva-url",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "lib:asset-brief",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "lib:asset-productions",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "model:AssetCategory",
-      "relation": "queries",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "model:NotionDatabase",
-      "relation": "queries",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "model:Asset",
-      "relation": "queries",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "lib:notion-assets",
-      "target": "model:TaskAsset",
+      "source": "lib:impro-sso",
+      "target": "model:Task",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },
@@ -7544,6 +7410,12 @@
       "source": "lib:notion-body-blocks",
       "target": "component:brief-parser",
       "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:notion-body-blocks",
+      "target": "lib:public-origin",
+      "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
@@ -7657,6 +7529,12 @@
     {
       "source": "lib:pin",
       "target": "lib:pin-rules",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:public-origin",
+      "target": "lib:base-path",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -7789,18 +7667,6 @@
     {
       "source": "action:sync-notion",
       "target": "lib:dropbox-checklist",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:sync-notion",
-      "target": "lib:notion-assets",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:sync-notion",
-      "target": "lib:notion-field-types",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },

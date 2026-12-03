@@ -3,9 +3,10 @@
 import { useState, type ReactNode } from 'react';
 import { ExternalLink, Check, Copy, FileText, Plus, Shuffle, Link as LinkIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { classifyHeading, cleanHeading, sortByBriefOrder, NOTES_HEADING, type BriefKind } from './brief-parser';
-import BriefAssetsList from '../assets/BriefAssetsList';
-import { parseAssetSection, type BriefAssetRef } from '@/lib/asset-brief';
+import {
+  classifyHeading, cleanHeading, sortByBriefOrder, NOTES_HEADING, splitBriefSections, parseBriefColors, toServableImage,
+  type BriefKind, type BriefSwatch,
+} from './brief-parser';
 
 interface Props {
   bodyText: string;
@@ -15,59 +16,21 @@ interface Props {
   onShufflePalette?: () => void;
 }
 
-interface Swatch { role?: string; hex: string }
+type Swatch = BriefSwatch;
 interface BriefLink { url: string; tag: 'WIREFRAME' | 'REFERENCE' }
 
 interface PreviewCard {
   kind: BriefKind;
   title: string;
   content: string;
-  imageUrl?: string | null;
+  imageUrls?: string[];
   colors?: Swatch[];
   links?: BriefLink[];
   tags?: string[];
-  assets?: BriefAssetRef[];
 }
 
-function splitSections(markdown: string) {
-  const out: { heading: string; lines: string[] }[] = [];
-  let heading = '';
-  let lines: string[] = [];
-  for (const line of markdown.split('\n')) {
-    const m = line.match(/^##\s*(.*)/);
-    if (m) {
-      if (heading || lines.some((l) => l.trim())) out.push({ heading, lines });
-      heading = m[1].trim();
-      lines = [];
-    } else lines.push(line);
-  }
-  if (heading || lines.some((l) => l.trim())) out.push({ heading, lines });
-  return out;
-}
-
-function parseColors(lines: string[]): Swatch[] {
-  const colors: Swatch[] = [];
-  const add = (hex: string, role?: string) => {
-    const h = hex.toUpperCase();
-    const existing = colors.find((c) => c.hex === h);
-    if (existing) { if (role && !existing.role) existing.role = role; }
-    else colors.push({ hex: h, role });
-  };
-  for (const line of lines) {
-    const t = line.trim();
-    const role = t.match(/^[-*]?\s*([A-Za-z ]+):\s*`?(#[A-Fa-f0-9]{6})`?\s*$/);
-    if (role && !/swatch/i.test(role[1])) { add(role[2], role[1].trim()); continue; }
-    for (const m of t.matchAll(/#[A-Fa-f0-9]{6}\b/g)) add(m[0]);
-  }
-  return colors;
-}
-
-/** Static /uploads/ is behind Nginx Basic Auth (401) — stream through the app route instead. */
-function toServableImage(url: string): string {
-  const m = url.match(/\/uploads\/([^/?#]+)$/);
-  if (m && !url.includes('/api/uploads/')) return `/can-freelance/api/uploads/${m[1]}`;
-  return url;
-}
+const splitSections = splitBriefSections;
+const parseColors = parseBriefColors;
 
 function buildCards(markdown: string): PreviewCard[] {
   const raw = sortByBriefOrder(splitSections(markdown || ''), (s) => s.heading);
@@ -90,12 +53,24 @@ function buildCards(markdown: string): PreviewCard[] {
       continue;
     }
     if (kind === 'assets') {
-      cards.push({ kind, title: title || 'Assets', content, assets: parseAssetSection(`## Assets\n${content}`) });
+      // Section "📦 Assets" di brief lama (fitur Asset Library dihapus 2026-11-14): tampil sebagai daftar link biasa.
+      const links: BriefLink[] = Array.from(content.matchAll(/https?:\/\/[^\s)]+/gi), (m) => ({ url: m[0], tag: 'REFERENCE' as const }));
+      cards.push({ kind: 'links', title: title || 'Assets', content, links });
+      continue;
+    }
+    if (kind === 'elements') {
+      // Baris `- Kategori: Nama set (EB:brand/set)` → tampilkan tanpa ref teknis
+      cards.push({ kind, title: title || 'Elemen', content: content.replace(/\s*\(EB:[^)]+\)/g, '') });
       continue;
     }
     if (kind === 'image') {
-      const img = content.match(/!\[[^\]]*\]\(([^)\s]+)\)/) || content.match(/https?:\/\/\S+\.(?:png|jpe?g|webp|gif)/i);
-      cards.push({ kind, title: title || 'Reference Image', content, imageUrl: img ? toServableImage(img[1] ?? img[0]) : null });
+      const md = Array.from(content.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g), (m) => m[1]);
+      const bare = md.length ? [] : Array.from(content.matchAll(/https?:\/\/\S+\.(?:png|jpe?g|webp|gif)/gi), (m) => m[0]);
+      const imageUrls = Array.from(new Set([...md, ...bare])).map(toServableImage);
+      // Beberapa section gambar digabung jadi satu kartu
+      const existing = cards.find((c) => c.kind === 'image');
+      if (existing) { existing.imageUrls = Array.from(new Set([...(existing.imageUrls ?? []), ...imageUrls])); continue; }
+      cards.push({ kind, title: title || 'Reference Image', content, imageUrls });
       continue;
     }
     if (kind === 'palette') {
@@ -183,13 +158,25 @@ export default function DesignBriefPreview({ bodyText, onAddNotes, onShufflePale
         const n = i + 1;
         if (card.kind === 'image') {
           return (
-            <Card key={i} index={n} title={card.title}>
+            <Card key={i} index={n} title={card.title} meta={(card.imageUrls?.length ?? 0) > 1 ? `${card.imageUrls!.length} gambar` : undefined}>
               <div className="p-4">
-                {card.imageUrl ? (
-                  <a href={card.imageUrl} target="_blank" rel="noopener noreferrer" className="block border border-[#f0f0f0] dark:border-[#272a34] bg-gray-50 dark:bg-[#16181d]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={card.imageUrl} alt="Reference image" loading="lazy" className="w-full max-h-[360px] object-contain" />
-                  </a>
+                {card.imageUrls?.length ? (
+                  <div className={card.imageUrls.length > 1 ? 'grid grid-cols-1 sm:grid-cols-2 gap-2' : ''}>
+                    {card.imageUrls.map((url, idx) => (
+                      <a
+                        key={url}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`block border border-[#f0f0f0] dark:border-[#272a34] bg-gray-50 dark:bg-[#16181d] ${
+                          card.imageUrls!.length % 2 === 1 && idx === 0 && card.imageUrls!.length > 1 ? 'sm:col-span-2' : ''
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt={`Reference image ${idx + 1}`} loading="lazy" className="w-full max-h-[360px] object-contain" />
+                      </a>
+                    ))}
+                  </div>
                 ) : (
                   <p className="text-xs text-gray-500">Gambar belum ditambahkan.</p>
                 )}
@@ -240,14 +227,6 @@ export default function DesignBriefPreview({ bodyText, onAddNotes, onShufflePale
               ) : (
                 <p className="p-4 text-xs text-gray-500">Kode warna belum ada.</p>
               )}
-            </Card>
-          );
-        }
-        if (card.kind === 'assets') {
-          const refs = card.assets ?? [];
-          return (
-            <Card key={i} index={n} title={card.title} meta={refs.length ? `${refs.length} aset` : undefined}>
-              <BriefAssetsList refs={refs} />
             </Card>
           );
         }
