@@ -32,8 +32,9 @@ cp -r public .next/standalone/
 
 # Pack standalone release TANPA .env dev lokal dan graph.json (Knowledge Graph hanya untuk lokal)
 # --no-mac-metadata (cegah file AppleDouble ._*) hanya ada di bsdtar macOS; GNU tar di Linux menolaknya.
+# Deteksi lewat `tar --version`: `tar --help` bsdtar tidak mencantumkan opsi ini (2026-12-03: 2.058 file ._* ikut rilis).
 TAR_MAC_OPTS=()
-if tar --help 2>&1 | grep -q -- '--no-mac-metadata'; then TAR_MAC_OPTS=(--no-mac-metadata); fi
+if tar --version 2>&1 | grep -q bsdtar; then TAR_MAC_OPTS=(--no-mac-metadata); fi
 tar --no-xattrs ${TAR_MAC_OPTS[@]+"${TAR_MAC_OPTS[@]}"} -czf "$ARCHIVE_NAME" --exclude='.env' --exclude='./.env' --exclude='./graph.json' --exclude="./$ARCHIVE_NAME" -C .next/standalone .
 echo "✅ Paket rilis siap: $ARCHIVE_NAME ($(du -h "$ARCHIVE_NAME" | cut -f1))"
 
