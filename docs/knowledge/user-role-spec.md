@@ -60,7 +60,9 @@ Hubungan dengan Account & Team: ya. Baris **Brand** di detail task (`TaskDetailS
 | Production › Canva Insights (`insights.view`) | ✓ | production sendiri | production sendiri | – | – | – |
 
 ### Akses aset
-- Izin `asset.view` / `asset.manage` dihapus 2026-11-14 bersama fitur Asset Library.
+- Izin `asset.view` / `asset.manage` dihapus 2026-11-14, **dipulihkan 2026-12-03** untuk Asset Library ringkas (`/assets` saja).
+- `asset.view`: Admin, AD, PM, designer FT & FL. `asset.manage`: Admin semua; AD/PM hanya aset yang **semua** production-nya ada di membership mereka (`canManageAsset`). Aset bersama (tanpa production) dan kategori hanya membership global (`canManageAllAssets`).
+- Jangan memakai `can(user, 'asset.manage')` tanpa production untuk aset bersama: itu true untuk membership production mana pun. Guard server: `denyAssetScope` / `denyAssetGlobal` di `src/app/actions/assets.ts`.
 
 ## Login ID + PIN
 - **ID unik per orang**. Full-time = **ID PRO** dari roster Portal Impro (`PRO20`; sama dengan login improstd/Deck/Doc), diketik Admin saat membuat akun (drawer User & Role atau "Buat Akun Login" di drawer designer), divalidasi `/^PRO\d{2,4}$/` + unik (`src/lib/user-admin.ts`). Freelance = nomor urut otomatis `FL-001`, **kecuali** freelancer yang ada di roster Portal Impro: memakai ID PRO-nya (mis. Putery = `PRO61`, keputusan pemilik 2026-11-14) agar akun improstd sama; tipe tetap `FREELANCE` (izin tidak berubah). Isian ID PRO di drawer opsional untuk Freelance. Disimpan di `User.userCode` (unique) + `User.employmentType` (`FULL_TIME` | `FREELANCE`).

@@ -162,57 +162,57 @@ model DesignStatus {
 }
 
 model Task {
-  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  notionPageId     String          @unique @map("notion_page_id")
-  notionUrl        String?         @map("notion_url")
-  name             String?
-  designerId       String?         @map("designer_id") @db.Uuid
-  doctypeId        String?         @map("doctype_id") @db.Uuid
-  designStatusId   String?         @map("design_status_id") @db.Uuid
-  pages            Decimal?        @db.Decimal
-  qtySubmit        Decimal?        @map("qty_submit") @db.Decimal
-  license          String?
-  languages        String[]
-  dateApproved     DateTime?       @map("date_approved") @db.Date
-  taskMonth        String?         @map("task_month")
-  payrollMonth     String?         @map("payroll_month")
-  priority         String?
-  createdTime      DateTime        @map("created_time") @db.Timestamptz(6)
-  syncedAt         DateTime        @default(now()) @map("synced_at") @db.Timestamptz(6)
-  dateCompleted    DateTime?       @map("date_completed") @db.Date
-  datePO           DateTime?       @map("date_po") @db.Date
-  dateReject       DateTime?       @map("date_reject") @db.Date
-  dateStarted      DateTime?       @map("date_started") @db.Date
-  lastEditedTime   DateTime        @default(now()) @map("last_edited_time") @db.Timestamptz(6)
-  poolScore        Decimal?        @map("pool_score") @db.Decimal
-  bodyText         String?         @map("body_text")
-  syncStatus       String          @default("SYNCED") @map("sync_status")
-  lastSyncedAt     DateTime?       @map("last_synced_at") @db.Timestamptz(6)
-  productionUnitId String          @map("production_unit_id") @db.Uuid
-  customFields     Json?           @map("custom_fields")
-  outputUrl        String?         @map("output_url")
-  uploadRequestUrl String?         @map("upload_request_url")
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  notionPageId      String             @unique @map("notion_page_id")
+  notionUrl         String?            @map("notion_url")
+  name              String?
+  designerId        String?            @map("designer_id") @db.Uuid
+  doctypeId         String?            @map("doctype_id") @db.Uuid
+  designStatusId    String?            @map("design_status_id") @db.Uuid
+  pages             Decimal?           @db.Decimal
+  qtySubmit         Decimal?           @map("qty_submit") @db.Decimal
+  license           String?
+  languages         String[]
+  dateApproved      DateTime?          @map("date_approved") @db.Date
+  taskMonth         String?            @map("task_month")
+  payrollMonth      String?            @map("payroll_month")
+  priority          String?
+  createdTime       DateTime           @map("created_time") @db.Timestamptz(6)
+  syncedAt          DateTime           @default(now()) @map("synced_at") @db.Timestamptz(6)
+  dateCompleted     DateTime?          @map("date_completed") @db.Date
+  datePO            DateTime?          @map("date_po") @db.Date
+  dateReject        DateTime?          @map("date_reject") @db.Date
+  dateStarted       DateTime?          @map("date_started") @db.Date
+  lastEditedTime    DateTime           @default(now()) @map("last_edited_time") @db.Timestamptz(6)
+  poolScore         Decimal?           @map("pool_score") @db.Decimal
+  bodyText          String?            @map("body_text")
+  syncStatus        String             @default("SYNCED") @map("sync_status")
+  lastSyncedAt      DateTime?          @map("last_synced_at") @db.Timestamptz(6)
+  productionUnitId  String             @map("production_unit_id") @db.Uuid
+  customFields      Json?              @map("custom_fields")
+  outputUrl         String?            @map("output_url")
+  uploadRequestUrl  String?            @map("upload_request_url")
   /// Folder Dropbox tujuan File Request (disimpan saat dibuat; task lama: dihitung lalu disimpan saat folder ditemukan).
-  dropboxFolderPath String?        @map("dropbox_folder_path")
+  dropboxFolderPath String?            @map("dropbox_folder_path")
   /// Snapshot isi folder Dropbox terakhir (lib/dropbox-checklist.ts): { files: [{ name, size, modified }] }.
-  dropboxFiles     Json?           @map("dropbox_files")
-  dropboxScannedAt DateTime?       @map("dropbox_scanned_at") @db.Timestamptz(6)
-  bundleId         String?         @map("bundle_id") @db.Uuid
-  bundleItemId     String?         @map("bundle_item_id") @db.Uuid
-  bundleOrderId    String?         @map("bundle_order_id") @db.Uuid
-  bundle           Bundle?         @relation(fields: [bundleId], references: [id])
-  bundleItem       BundleItem?     @relation(fields: [bundleItemId], references: [id])
-  bundleOrder      BundleOrder?    @relation(fields: [bundleOrderId], references: [id])
-  productionUnit   ProductionUnit  @relation(fields: [productionUnitId], references: [id])
-  taskAccounts     TaskAccount[]
-  canvaLinks       TaskCanvaLink[]
-  designOutputs    TaskDesignOutput[]
-  canvaTemplates   CanvaTemplate[]
-  comments         TaskComment[]
-  shareLinks       TaskShareLink[]
-  designStatus     DesignStatus?   @relation(fields: [designStatusId], references: [id])
-  designer         Designer?       @relation(fields: [designerId], references: [id])
-  doctype          Doctype?        @relation(fields: [doctypeId], references: [id])
+  dropboxFiles      Json?              @map("dropbox_files")
+  dropboxScannedAt  DateTime?          @map("dropbox_scanned_at") @db.Timestamptz(6)
+  bundleId          String?            @map("bundle_id") @db.Uuid
+  bundleItemId      String?            @map("bundle_item_id") @db.Uuid
+  bundleOrderId     String?            @map("bundle_order_id") @db.Uuid
+  bundle            Bundle?            @relation(fields: [bundleId], references: [id])
+  bundleItem        BundleItem?        @relation(fields: [bundleItemId], references: [id])
+  bundleOrder       BundleOrder?       @relation(fields: [bundleOrderId], references: [id])
+  productionUnit    ProductionUnit     @relation(fields: [productionUnitId], references: [id])
+  taskAccounts      TaskAccount[]
+  canvaLinks        TaskCanvaLink[]
+  designOutputs     TaskDesignOutput[]
+  canvaTemplates    CanvaTemplate[]
+  comments          TaskComment[]
+  shareLinks        TaskShareLink[]
+  designStatus      DesignStatus?      @relation(fields: [designStatusId], references: [id])
+  designer          Designer?          @relation(fields: [designerId], references: [id])
+  doctype           Doctype?           @relation(fields: [doctypeId], references: [id])
 
   @@index([productionUnitId])
   @@index([bundleOrderId])
@@ -236,15 +236,15 @@ model TaskShareLink {
 /// Desain hasil Deck/Doc improstd untuk task (write-back POST /api/brief/<taskId>/outputs).
 /// Terpisah dari task_canva_links karena sync Notion menimpa tabel itu.
 model TaskDesignOutput {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  taskId          String   @map("task_id") @db.Uuid
-  url             String
-  source          String   // "deck" | "doc"
-  improProjectId  String?  @map("impro_project_id")
-  title           String?
-  createdByCode   String?  @map("created_by_code")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  task            Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskId         String   @map("task_id") @db.Uuid
+  url            String
+  source         String // "deck" | "doc"
+  improProjectId String?  @map("impro_project_id")
+  title          String?
+  createdByCode  String?  @map("created_by_code")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  task           Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@unique([taskId, url])
   @@index([taskId])
@@ -437,6 +437,7 @@ model ProductionUnit {
   bundleItems        BundleItem[]
   memberships        Membership[]
   fields             ProductionField[]
+  assets             AssetProduction[]
 
   @@map("production_units")
 }
@@ -681,3 +682,54 @@ model BundleContract {
   @@map("bundle_contracts")
 }
 
+// ── Asset Library ringkas (dipulihkan 2026-12-03, docs/backlog/resources-library.md) ──
+// Hanya katalog link Canva untuk designer: tidak terhubung ke task, brief, deck, maupun Notion.
+/// Tab kategori di /assets (Icon, Ilustrasi, Template, Mockup, …).
+model AssetCategory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  sortOrder Int      @default(0) @map("sort_order")
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  assets    Asset[]
+
+  @@map("asset_categories")
+}
+
+/// Aset Canva (link edit + public view link).
+model Asset {
+  id            String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title         String
+  categoryId    String            @map("category_id") @db.Uuid
+  tags          String[]          @default([])
+  /// Link edit Canva (…/edit), butuh login akun tim.
+  editUrl       String?           @map("edit_url")
+  /// Public view link (…/view); preview iframe `?embed` tanpa login.
+  previewUrl    String            @map("preview_url")
+  coverUrl      String?           @map("cover_url")
+  pages         Int?
+  notes         String?
+  status        String            @default("active") // "active" | "archived"
+  canvaDesignId String?           @unique @map("canva_design_id")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  category      AssetCategory     @relation(fields: [categoryId], references: [id])
+  /// Production (platform Canva) yang boleh memakai aset; kosong = aset bersama.
+  productions   AssetProduction[]
+
+  @@index([categoryId])
+  @@index([previewUrl])
+  @@map("assets")
+}
+
+/// Production yang boleh memakai aset (hanya production berplatform Canva).
+model AssetProduction {
+  assetId          String         @map("asset_id") @db.Uuid
+  productionUnitId String         @map("production_unit_id") @db.Uuid
+  asset            Asset          @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  productionUnit   ProductionUnit @relation(fields: [productionUnitId], references: [id], onDelete: Cascade)
+
+  @@id([assetId, productionUnitId])
+  @@index([productionUnitId])
+  @@map("asset_productions")
+}
