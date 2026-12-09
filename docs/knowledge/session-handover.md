@@ -10,7 +10,7 @@ Dokumen ini hanya memuat **status aktif** dan keputusan yang masih berlaku, agar
 
 ## 📌 Status Aktif
 
-* **Branch**: `main` = **kode di VPS** (rilis 2026-12-09 ±15:16, BUILD_ID `LmmDYhFY__Jw_o4QAWhN8`, `e5d71e8`): PR #17 (brand production lokal) + PR #18 (mode tanda tangan webhook Portal/Standard Webhooks) di atas PR #16/#15. Tidak ada PR terbuka. Rollback: `.next/standalone.prev` = `fX2DyzyB3UAy5qeTtcbgc` (kode lama mengabaikan kolom `signing_scheme`). **Selalu deploy dari `main`** · **Peran terakhir**: `🛡️ [DevOps & Release]`
+* **Branch**: `main` = **kode di VPS** (rilis 2026-12-09 ±16:14, BUILD_ID `zfMbIrfVP2LJnncUVOyrP`, `e1bc100`): PR #19 (Dropbox Link untuk task approved) di atas PR #17/#18. Rollback: `.next/standalone.prev` = `LmmDYhFY__Jw_o4QAWhN8`. **Selalu deploy dari `main`** · **Peran terakhir**: `🛡️ [DevOps & Release]`
 * **Multi-Production**: Fase 1–8 sebagian besar selesai (Production Hub, platform per production, Dropbox File Request untuk Envato Elements, Bundle & Order Bundle, tarif per platform). Detail rencana: [`multi-production-plan.md`](multi-production-plan.md).
 * **User Role Fase 1**: login ID + **PIN 4 digit** (sejak 2026-11-16, belum di-commit/rilis; PIN 6 angka lama masih bisa masuk lewat tautan "PIN saya masih 6 angka" lalu wajib ganti, `src/lib/pin-rules.ts`), role berbasis permission, Membership per ProductionUnit, "Lihat sebagai", halaman `/user-role`, `/profile`. Spec: [`user-role-spec.md`](user-role-spec.md). `AUTH_MODE=session` aktif di `.env` lokal dan VPS Biznet GIO.
 * **Sidebar**: pindah ke `layout.tsx` (`AppSidebar`), grup dropdown gaya pohon. Pola baku: [`sidebar-dropdown-pattern.md`](sidebar-dropdown-pattern.md).
@@ -38,14 +38,15 @@ Dokumen ini hanya memuat **status aktif** dan keputusan yang masih berlaku, agar
 
 ## 📝 Sesi Terakhir
 
+### 2026-12-09 — Rilis `main` (PR #19) ke VPS (Claude Code, `🛡️ [DevOps & Release]`)
+* `VPS_SSH_PORT=2222 npm run deploy:vps` dari `e1bc100` (tanpa perubahan skema, tanpa SQL). BUILD_ID `LmmDYhFY__Jw_o4QAWhN8` → `zfMbIrfVP2LJnncUVOyrP`; PM2 online, `/login` 200, `/production` 307.
+* Cek read-only: task "Seed Funding Pitch Deck (Seedline)" (agent-element, Siap Upload) mendapat Dropbox Link (`www.dropbox.com`) pada cron sync 16:15. Cron `/api/sync/cron` jalan **tiap 15 menit** (bukan 30).
+* Rilis PR #17 + #18 (masih menunggu pemilik: Standard Webhooks + secret `whsec_…` di Notion Config › Agent AI) dipindah ke arsip.
+
 ### 2026-12-09 — Fix Dropbox Link tidak terisi untuk task approved (Claude Code, `⚙️ [Backend]`, branch `fix/dropbox-output-approved-tasks`)
 * Gejala: task "Seed Funding Pitch Deck (Seedline)" (agent_element, dibuat langsung di "Siap Upload") sudah berisi 3 zip di folder File Request, tapi Dropbox Link tetap "Menunggu file diunggah".
-* Sebab: `syncDropboxOutputs` + `scanDropboxChecklists` (jalan di akhir sync Notion cron, ±tiap 30 mnt) membuang task `countsAsApproved`; "Siap Upload" = approved. Fix: `src/lib/dropbox-scan-scope.ts` (approved tetap dipindai bila dibuat ≤60 hari), pakai `dropboxFolderPath` tersimpan. Tes: `npm test`. Perlu rilis; sesudahnya sync berikutnya mengisi link otomatis.
+* Sebab: `syncDropboxOutputs` + `scanDropboxChecklists` (jalan di akhir sync Notion cron, ±tiap 30 mnt) membuang task `countsAsApproved`; "Siap Upload" = approved. Fix: `src/lib/dropbox-scan-scope.ts` (approved tetap dipindai bila dibuat ≤60 hari), pakai `dropboxFolderPath` tersimpan. Tes: `npm test`. Sudah dirilis (lihat entri di atas).
 
-### 2026-12-09 — Rilis `main` (PR #17 + #18) ke VPS (Claude Code, `🛡️ [DevOps & Release]`)
-* Backup `~/db-backups/can-freelance-20261209-151421-pre-brand-webhook-signing.dump` (87,6 MB, 41 tabel) → `psql -v ON_ERROR_STOP=1 -1`: `2026-12-09-agent-element-brand.sql` (UPDATE 1, `Templatejson` kini di platform `envato_element` = platform `agent-element`) + `2026-12-09-agent-webhook-signing-scheme.sql` (kolom `signing_scheme` default `portal`) → `VPS_SSH_PORT=2222 npm run deploy:vps` (BUILD_ID `fX2DyzyB3UAy5qeTtcbgc` → `LmmDYhFY__Jw_o4QAWhN8`).
-* Cek: PM2 online (0 unstable), `/login` 200, gerbang login OK, `/api/agent/tasks` tanpa key 401 / dengan key 200. Log error: hanya ping tes webhook 401 lama (sebelum rilis) + 1 "Failed to find Server Action" dari tab browser build lama (wajar).
-* **Menunggu pemilik**: di Notion Config › Agent AI pilih Tanda tangan **Standard Webhooks** dan ganti Secret (sekarang berisi URL webhook, akan ditolak saat disimpan) dengan `whsec_…` yang sama di Orca, lalu "Kirim tes"; cek dropdown Brand task `agent_element`; tetap: 2 platform Envato bernama mirip, `taskUrl` webhook memakai domain portal.
 * Riwayat sesi sebelumnya (fix webhook 401, PR #17, rilis PR #15+#16): `archive/session-handover-from-2026-10-17.md`.
 
 ---
