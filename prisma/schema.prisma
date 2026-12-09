@@ -151,15 +151,22 @@ model Account {
 }
 
 model DesignStatus {
-  id                  String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  notionKey           String  @unique @map("notion_key")
-  displayName         String  @map("display_name")
-  statusGroup         String? @map("status_group")
-  countsAsSubmitted   Boolean @default(true) @map("counts_as_submitted")
-  countsAsApproved    Boolean @default(false) @map("counts_as_approved")
-  countsAsProfileOnly Boolean @default(false) @map("counts_as_profile_only")
+  id                  String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  notionKey           String          @unique @map("notion_key")
+  displayName         String          @map("display_name")
+  statusGroup         String?         @map("status_group")
+  countsAsSubmitted   Boolean         @default(true) @map("counts_as_submitted")
+  countsAsApproved    Boolean         @default(false) @map("counts_as_approved")
+  countsAsProfileOnly Boolean         @default(false) @map("counts_as_profile_only")
+  /// Bot designer AI (Agent API) tidak boleh men-set status ini. Default = countsAsApproved.
+  agentLocked         Boolean         @default(false) @map("agent_locked")
+  /// null = status global (sync Notion); terisi = status milik production lokal (source "local").
+  productionUnitId    String?         @map("production_unit_id") @db.Uuid
+  sortOrder           Int             @default(0) @map("sort_order")
   tasks               Task[]
+  productionUnit      ProductionUnit? @relation(fields: [productionUnitId], references: [id], onDelete: Cascade)
 
+  @@index([productionUnitId])
   @@map("design_statuses")
 }
 
@@ -435,6 +442,8 @@ model ProductionUnit {
   fieldMapping       Json              @default("{}") @map("field_mapping")
   disabledFields     String[]          @default([]) @map("disabled_fields") // FieldKey inti yang dimatikan (bukan field wajib)
   dropboxRoot        String?           @map("dropbox_root")
+  /// "notion" (task disinkron ke database Notion) | "local" (tanpa Notion; notionTaskDbId = "")
+  source             String            @default("notion")
   isActive           Boolean           @default(true) @map("is_active")
   createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   platform           Platform          @relation(fields: [platformId], references: [id])
@@ -444,8 +453,32 @@ model ProductionUnit {
   fields             ProductionField[]
   assets             AssetProduction[]
   agentWebhooks      AgentWebhook[]
+  designStatuses     DesignStatus[]
+  kanbanColumns      KanbanColumn[]
 
   @@map("production_units")
+}
+
+// Kolom Kanban per production (docs/knowledge/local-production.md). Production tanpa baris = kolom default kanban-config.ts.
+model KanbanColumn {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productionUnitId String         @map("production_unit_id") @db.Uuid
+  /// Kunci stabil per production (mis. "review"); dipakai UI sebagai key.
+  key              String
+  title            String
+  /// notionKey DesignStatus (termasuk varian ejaan). Status pertama = tujuan saat kartu di-drop ke kolom ini.
+  statusKeys       String[]       @default([]) @map("status_keys")
+  /// Warna titik kolom (kunci palet di kanban-config.ts COLUMN_COLORS), mis. "blue".
+  color            String         @default("gray")
+  emptyMessage     String?        @map("empty_message")
+  /// Tombol cepat di kartu: [{ label, target, doneLabel }]
+  actions          Json           @default("[]")
+  sortOrder        Int            @default(0) @map("sort_order")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  productionUnit   ProductionUnit @relation(fields: [productionUnitId], references: [id], onDelete: Cascade)
+
+  @@unique([productionUnitId, key])
+  @@map("kanban_columns")
 }
 
 // Field tambahan per production (di luar field inti). Nilai task disimpan di Task.customFields dengan key = name.

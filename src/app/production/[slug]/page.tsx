@@ -4,36 +4,9 @@ import { getLatestSyncStatus } from '@/app/actions/sync';
 import { getAvailablePeriods } from '@/lib/queries';
 import ProductionPageClient from '@/components/ProductionPageClient';
 import { requireAccess } from '@/lib/access';
+import { boardStatusKeys, getBoardColumns, isLocalSource } from '@/lib/production-board';
 
 export const dynamic = 'force-dynamic';
-
-/** Every status the board renders as a column. "Aproved" is Notion's spelling. */
-const BOARD_STATUSES = [
-  'QA',
-  'qa',
-  'Q&A',
-  'q&a',
-  'In QA',
-  'in qa',
-  'QA Process',
-  'Quality Assurance',
-  'Testing/QA',
-  'QA/Testing',
-  'In Review',
-  'In review',
-  'Aproved',
-  'Approved',
-  'Aproved-Profile Only',
-  'Approved-Profile Only',
-  'In Progress',
-  'In progress',
-  'Not Started',
-  'Not started',
-  'Reject',
-  'reject',
-  'Draft',
-  'draft',
-];
 
 const INDONESIAN_MONTHS = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -82,13 +55,17 @@ export default async function ProductionUnitPage({ params, searchParams }: PageP
     access.allows('insights.view', unit.id) &&
     (await prisma.account.count({ where: { platformId: unit.platformId, canvaBrandId: { not: null } } })) > 0;
 
+  // Kolom Kanban per production (kanban_columns; tanpa baris = kolom default). Status di luar kolom tidak dimuat.
+  const columns = await getBoardColumns(unit.id);
+  const boardStatuses = boardStatusKeys(columns);
+
   const [tasks, issueTasks, latestSyncLog, periods, accounts, unresolvedEmailCount] = await Promise.all([
     prisma.task.findMany({
       where: {
         productionUnitId: unit.id,
         OR: [
           { designStatusId: null },
-          { designStatus: { notionKey: { in: BOARD_STATUSES } } },
+          { designStatus: { notionKey: { in: boardStatuses } } },
         ],
       },
       include: {
@@ -148,6 +125,8 @@ export default async function ProductionUnitPage({ params, searchParams }: PageP
       canCreateTask={canCreateTask}
       canSeeIssueTabs={canSeeIssueTabs}
       canSeeInsights={canSeeInsights}
+      columns={columns}
+      isLocal={isLocalSource(unit)}
     />
   );
 }

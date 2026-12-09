@@ -75,7 +75,7 @@ async function dynamicOptions(source: NonNullable<CoreProperty['source']>, platf
     return rows.map((r) => r.displayName);
   }
   if (source === 'designStatus') {
-    const rows = await prisma.designStatus.findMany({ select: { displayName: true }, orderBy: { displayName: 'asc' } });
+    const rows = await prisma.designStatus.findMany({ where: { productionUnitId: null }, select: { displayName: true }, orderBy: { displayName: 'asc' } });
     return rows.map((r) => r.displayName);
   }
   if (source === 'doctype') {

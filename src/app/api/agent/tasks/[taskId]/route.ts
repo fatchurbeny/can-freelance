@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { statusScopeForUnitId } from '@/lib/production-board';
 import { authorizeAgentCall } from '@/lib/agent-api';
 import { buildBriefPayload } from '@/lib/brief-extract';
 import { publicBase } from '@/lib/impro-sso';
@@ -32,7 +33,14 @@ export async function GET(request: Request, context: { params: Promise<{ taskId:
       },
     }),
     buildBriefPayload(taskId, { canViewAccount: true, appOrigin: publicBase(), publicBase: publicBase() }),
-    prisma.designStatus.findMany({ orderBy: { displayName: 'asc' }, select: { notionKey: true, displayName: true, countsAsApproved: true } }),
+    // Status lingkup production task (lokal: status production; Notion: status global)
+    statusScopeForUnitId(auth.task.productionUnitId).then((where) =>
+      prisma.designStatus.findMany({
+        where,
+        orderBy: [{ sortOrder: 'asc' }, { displayName: 'asc' }],
+        select: { notionKey: true, displayName: true, agentLocked: true },
+      }),
+    ),
   ]);
   if (!task || !brief) return NextResponse.json({ error: { message: 'Task tidak ditemukan.' } }, { status: 404 });
 
@@ -54,8 +62,8 @@ export async function GET(request: Request, context: { params: Promise<{ taskId:
       brief,
       comments: task.comments.map((c) => ({ ...c, createdAt: c.createdAt.toISOString() })),
       attachments: task.designOutputs.map((o) => ({ ...o, createdAt: o.createdAt.toISOString() })),
-      /** Status yang boleh dikirim ke PATCH .../status (status approve hanya untuk Art Director). */
-      allowedStatuses: statuses.filter((s) => !s.countsAsApproved).map((s) => ({ key: s.notionKey, name: s.displayName })),
+      /** Status yang boleh dikirim ke PATCH .../status (status `agentLocked`, mis. approve/Review AD, hanya untuk Art Director). */
+      allowedStatuses: statuses.filter((s) => !s.agentLocked).map((s) => ({ key: s.notionKey, name: s.displayName })),
     },
     { headers: { 'cache-control': 'no-store' } },
   );

@@ -20,10 +20,12 @@ interface Props {
   unitName: string;
   platformName: string;
   sectionClassName: string;
+  /** Production lokal: tanpa skema Notion (sembunyikan "Baca ulang skema"). */
+  isLocal?: boolean;
 }
 
 /** Bagian struktur field di drawer Edit Production: field inti (mapping & aktif/mati) dan field tambahan. Tersimpan langsung, terpisah dari "Save Production". */
-export default function ProductionFieldsPanel({ unitId, unitName, platformName, sectionClassName }: Props) {
+export default function ProductionFieldsPanel({ unitId, unitName, platformName, sectionClassName, isLocal = false }: Props) {
   const [config, setConfig] = useState<Config | null>(null);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
@@ -45,7 +47,7 @@ export default function ProductionFieldsPanel({ unitId, unitName, platformName, 
       <div className={sectionClassName}>3 · Struktur Field</div>
       {!config ? (
         <div className="px-5 py-4 text-xs text-gray-500 flex items-center gap-2">
-          {error ? <span className="text-rose-500">{error}</span> : <><Loader2 className="w-4 h-4 animate-spin" />Membaca skema Notion…</>}
+          {error ? <span className="text-rose-500">{error}</span> : <><Loader2 className="w-4 h-4 animate-spin" />{isLocal ? 'Memuat field…' : 'Membaca skema Notion…'}</>}
         </div>
       ) : (
         <CoreFieldStructure
@@ -54,11 +56,12 @@ export default function ProductionFieldsPanel({ unitId, unitName, platformName, 
           disabledFields={config.disabledFields}
           properties={config.properties}
           onSaved={load}
+          isLocal={isLocal}
         />
       )}
 
       <div className={sectionClassName}>4 · Field Tambahan</div>
-      {config && <CustomFieldManager unitId={unitId} fields={config.fields} onAdd={() => setAdding(true)} onChanged={load} />}
+      {config && <CustomFieldManager unitId={unitId} isLocal={isLocal} fields={config.fields} onAdd={() => setAdding(true)} onChanged={load} />}
 
       <AddFieldDrawer
         open={adding}

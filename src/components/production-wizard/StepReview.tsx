@@ -1,5 +1,6 @@
 'use client';
 
+import { LOCAL_PRESETS, isLocalPresetKey } from '@/lib/local-status-presets';
 import type { PlatformOption, WizardData } from './types';
 
 interface Props {
@@ -22,7 +23,14 @@ export default function StepReview({ data, platform }: Props) {
       <Row label="Nama" value={data.name} />
       <Row label="Slug" value={`/production/${data.slug}`} />
       <Row label="Platform" value={platform?.name ?? ''} />
-      <Row label="Notion" value={data.notionMode === 'create' ? `Buat database baru di page ${data.parentPageId}` : `Hubungkan database ${data.databaseId}`} />
+      {data.source === 'local' ? (
+        <>
+          <Row label="Sumber" value="Lokal (tanpa Notion)" />
+          <Row label="Status & kolom" value={isLocalPresetKey(data.localPreset) ? `${LOCAL_PRESETS[data.localPreset].label}: ${LOCAL_PRESETS[data.localPreset].description}` : ''} />
+        </>
+      ) : (
+        <Row label="Notion" value={data.notionMode === 'create' ? `Buat database baru di page ${data.parentPageId}` : `Hubungkan database ${data.databaseId}`} />
+      )}
       <Row label="Output" value={platform?.outputType === 'dropbox_link' ? `Dropbox — ${data.dropboxRoot || 'root belum diisi'}` : 'Canva Link'} />
     </div>
   );

@@ -68,7 +68,7 @@ Semua endpoint: `Authorization: Bearer <AGENT_API_KEY>`. Task yang tidak di-assi
 | `GET /api/agent/tasks?status=&production=&limit=` | – | Daftar task milik designer AI (terbaru dulu). |
 | `GET /api/agent/tasks/:taskId` | – | `task`, `brief` (format `buildBriefPayload`, sama dengan `/api/brief`, termasuk brand), `comments` (50 terbaru), `attachments`, `allowedStatuses`. |
 | `POST /api/agent/tasks/:taskId/comments` | `{ "content": "…" }` (≤5000) | `201`, komentar atas nama designer AI (juga dikirim ke Notion dengan prefix `[Dsgn-Element (AI)]`). |
-| `PATCH /api/agent/tasks/:taskId/status` | `{ "status": "In Review" }` | Cocok tepat (tanpa alias) dengan notionKey/displayName DesignStatus. Status approve (`counts_as_approved`) → `403` (keputusan Art Director). Gerbang Checklist QA berlaku → `409`. |
+| `PATCH /api/agent/tasks/:taskId/status` | `{ "status": "In Review" }` | Cocok tepat (tanpa alias) dengan notionKey/displayName DesignStatus **di lingkup production task** (lokal: status production; Notion: status global). Status `agent_locked` (default = approve) → `403` (keputusan Art Director). Gerbang Checklist QA berlaku → `409`. |
 | `POST /api/agent/tasks/:taskId/attachments` | JSON `{ "url": "https://…", "title"? }` atau multipart `file` (PNG/JPEG/WebP ≤5 MB, dicek magic bytes) + `title`? | `201`. Gambar disimpan seperti upload referensi (`/api/uploads/…`). |
 
 ## Env
@@ -100,10 +100,4 @@ Penerima webhook lokal untuk uji: jalankan server HTTP kecil yang mencatat body 
 
 ## Kolom Kanban alur designer AI
 
-Alur yang diinginkan: Brief → Referensi → Review AD → Desain → Review AD → Final Art → Siap Upload. Kolom Kanban **bukan data yang bisa dikonfigurasi**: `COLUMNS` di `src/components/kanban/kanban-config.ts` dan `BOARD_STATUSES` di `src/app/production/[slug]/page.tsx` di-hardcode, sedangkan daftar status (`design_statuses`) berasal dari sync Notion. Cara menambah:
-
-1. Tambah opsi status di properti **Design Status** database Notion production (mis. `Brief Ready`, `Referensi`, `Review AD - Referensi`, `Desain`, `Review AD - Desain`, `Final Art`, `Siap Upload`), lalu sync → baris baru di `design_statuses`. Status yang tidak boleh diset bot (approve) beri `counts_as_approved = true`; atur `counts_as_submitted` sesuai aturan payroll.
-2. Tambah kolom di `COLUMNS` (`kanban-config.ts`) dan nilai notionKey-nya di `BOARD_STATUSES`; tambah ikon/kartu di `STATUS_CARDS` bila perlu di Overview.
-3. Di Notion Config › Agent AI, centang status pemicu (mis. `Brief Ready`, `Review AD - …` yang berarti "disetujui, lanjut").
-
-Karena kolom berlaku untuk semua production, sebaiknya kolom alur AI dibuat per production saat "Kanban per platform" (lihat handover) dikerjakan.
+Sejak 2026-12-09 kolom Kanban dan status bisa diatur per production, dan production bisa dibuat **lokal (tanpa Notion)** dengan preset "Alur designer AI" (Brief → Referensi → Review AD - Referensi → Desain → Review AD - Desain → Final Art → Siap Upload). Status pemicu webhook dan `PATCH …/status` memakai status lingkup production task; status yang tidak boleh diset bot ditandai `agent_locked` (bukan lagi `counts_as_approved`). Detail model, aturan, dan langkah deploy: [`local-production.md`](local-production.md).

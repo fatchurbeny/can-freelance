@@ -4,6 +4,7 @@ import { denyUnless, denyWrite } from '@/lib/access';
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { Client } from '@notionhq/client';
+import { isNotionLinked } from '@/lib/notion-link';
 import { decrypt } from '@/lib/encryption';
 
 async function getNotionClient() {
@@ -24,7 +25,7 @@ async function getNotionClient() {
 }
 
 async function updateNotionPayrollMonth(notionPageId: string, payrollMonth: string) {
-  if (!notionPageId || notionPageId.startsWith('sync_mock_page_') || notionPageId.startsWith('notion_page_')) {
+  if (!isNotionLinked(notionPageId) || notionPageId.startsWith('notion_page_')) {
     return;
   }
   try {

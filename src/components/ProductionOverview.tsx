@@ -5,6 +5,7 @@ import {
   FileText, FileClock, Loader2, Hourglass, FileCheck2, CheckCircle2, UserCheck, XCircle,
 } from 'lucide-react';
 import { isTaskInPeriods, formatPeriodKeyToLabel } from '@/lib/period-utils';
+import type { ColumnConfig } from './kanban/kanban-config';
 
 interface Task {
   id: string;
@@ -17,6 +18,8 @@ interface Props {
   tasks: Task[];
   selectedMonths?: string[];
   onCreateTask?: () => void;
+  /** Production lokal: kartu status = kolom Kanban production. Kosong = kartu default (status Notion). */
+  columns?: ColumnConfig[];
 }
 
 const STATUS_CARDS = [
@@ -30,7 +33,17 @@ const STATUS_CARDS = [
   { label: 'Rejected', statuses: ['Reject', 'reject'], Icon: XCircle, chip: 'bg-rose-500/10 text-rose-500 dark:bg-rose-500/20 dark:text-rose-400' },
 ];
 
-export default function ProductionOverview({ tasks, selectedMonths }: Props) {
+const LOCAL_CHIP = 'bg-gray-500/10 text-gray-500 dark:bg-gray-500/20 dark:text-gray-400';
+
+export default function ProductionOverview({ tasks, selectedMonths, columns }: Props) {
+  const cards = useMemo(
+    () =>
+      columns && columns.length > 0
+        ? columns.map((c) => ({ label: c.title, statuses: c.statuses, Icon: FileText, chip: LOCAL_CHIP }))
+        : STATUS_CARDS,
+    [columns],
+  );
+
   const monthDisplayLabel = useMemo(() => {
     if (!selectedMonths || selectedMonths.length === 0) return 'Semua Bulan';
     if (selectedMonths.length === 1) return formatPeriodKeyToLabel(selectedMonths[0]);
@@ -43,14 +56,14 @@ export default function ProductionOverview({ tasks, selectedMonths }: Props) {
   }, [tasks, selectedMonths]);
 
   const statusCounts = useMemo(() => {
-    return STATUS_CARDS.map((card) => ({
+    return cards.map((card) => ({
       ...card,
       count: filteredTasks.filter((t) => {
         const key = t.designStatus?.notionKey ?? '';
         return card.statuses.includes(key);
       }).length,
     }));
-  }, [filteredTasks]);
+  }, [filteredTasks, cards]);
 
   const doctypeStats = useMemo(() => {
     const counts = new Map<string, number>();

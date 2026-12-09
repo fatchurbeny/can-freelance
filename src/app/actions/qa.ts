@@ -23,6 +23,7 @@ import {
 import { parseNotionBlocksToMarkdown } from '@/lib/sync-notion';
 import { DROPBOX_LINK_PROPERTY, UPLOAD_LINK_PROPERTY } from '@/lib/notion-field-types';
 import { APP_CREATED_PREFIX, isMissingNotionPage, isNotionLinked } from '@/lib/notion-link';
+import { isLocalSource, newLocalTaskPageId, statusScopeWhere } from '@/lib/production-board';
 import {
   applyTaskStatus, findNotionStatusOption, findPrismaDesignStatus, getNotionClient, getNotionClientAndDatabase,
   getNotionPageStatusProperty, insertTaskComment, syncNotionPageBodyBlocks,
@@ -53,7 +54,11 @@ async function getNotionDatabaseSchemaProperties(client: Client, databaseId: str
 export async function updateTaskStatusAction(taskId: string, statusNotionKey: string) {
   try {
     const access = await assertCanEditTask(taskId);
-    const status = await findPrismaDesignStatus(statusNotionKey);
+    const owner = await prisma.task.findUnique({
+      where: { id: taskId },
+      select: { productionUnit: { select: { id: true, source: true } } },
+    });
+    const status = await findPrismaDesignStatus(statusNotionKey, owner?.productionUnit);
     if (!status) return { success: false, error: `Status "${statusNotionKey}" not found` };
     const res = await applyTaskStatus(taskId, status, actorFromUser(access.realUser));
     if (!res.success) return res;
@@ -294,16 +299,19 @@ export async function createTaskAction(payload: CreateTaskPayload) {
 
     let designStatusIdToUse = payload.designStatusId || null;
     let selectedStatus: any = null;
+    const localUnit = isLocalSource(targetUnit);
+    const statusScope = statusScopeWhere(targetUnit);
     if (designStatusIdToUse) {
-      selectedStatus = await prisma.designStatus.findUnique({ where: { id: designStatusIdToUse } });
+      // Hanya status milik lingkup production ini (lokal: status production; Notion: status global)
+      selectedStatus = await prisma.designStatus.findFirst({ where: { AND: [statusScope, { id: designStatusIdToUse }] } });
     }
     if (!selectedStatus) {
-      selectedStatus = await prisma.designStatus.findFirst({
-        where: { notionKey: { in: ['Draft', 'draft', 'Not Started', 'Not started', 'QA', 'qa'] } },
-      }) || await prisma.designStatus.findFirst();
-      if (selectedStatus) {
-        designStatusIdToUse = selectedStatus.id;
-      }
+      selectedStatus = localUnit
+        ? await prisma.designStatus.findFirst({ where: statusScope, orderBy: [{ sortOrder: 'asc' }, { displayName: 'asc' }] })
+        : await prisma.designStatus.findFirst({
+            where: { AND: [statusScope, { notionKey: { in: ['Draft', 'draft', 'Not Started', 'Not started', 'QA', 'qa'] } }] },
+          }) || await prisma.designStatus.findFirst({ where: statusScope });
+      designStatusIdToUse = selectedStatus?.id ?? null;
     }
 
     let selectedDoctype: any = null;
@@ -327,32 +335,35 @@ export async function createTaskAction(payload: CreateTaskPayload) {
     }
 
     // Halaman Notion; bila gagal task tetap disimpan dengan ID sementara + peringatan (bisa "Buat di Notion" nanti)
-    let createdNotionPageId = `${APP_CREATED_PREFIX}${Date.now()}`;
+    // Production lokal: tanpa Notion sama sekali (ID `local_…`, tidak pernah dipush/sync)
+    let createdNotionPageId = localUnit ? newLocalTaskPageId() : `${APP_CREATED_PREFIX}${Date.now()}`;
     let createdNotionUrl: string | null = payload.notionUrl?.trim() || null;
     let notionWarning: string | undefined;
-    try {
-      const page = await createNotionTaskPage(targetUnit, {
-        name,
-        qtySubmit: effectiveQtySubmit,
-        pages: effectivePages,
-        poolScore,
-        taskMonth: payload.taskMonth,
-        priority: payload.priority,
-        license: payload.license,
-        doctypeNotionKey: selectedDoctype?.notionKey,
-        status: selectedStatus,
-        designer: selectedDesigner,
-        languages: payload.languages,
-        accountNames: selectedAccounts.map((a) => a.displayName),
-        templateLinkUrl: validatedCanvaLinks[0]?.normalizedUrl || payload.notionUrl?.trim() || null,
-        customFields: payload.customFields,
-        bodyText: payload.bodyText,
-      });
-      createdNotionPageId = page.id;
-      createdNotionUrl = page.url || createdNotionUrl;
-    } catch (notionErr) {
-      console.error('Failed to create page in Notion API:', notionErr);
-      notionWarning = notionPageWarning(notionErr);
+    if (!localUnit) {
+      try {
+        const page = await createNotionTaskPage(targetUnit, {
+          name,
+          qtySubmit: effectiveQtySubmit,
+          pages: effectivePages,
+          poolScore,
+          taskMonth: payload.taskMonth,
+          priority: payload.priority,
+          license: payload.license,
+          doctypeNotionKey: selectedDoctype?.notionKey,
+          status: selectedStatus,
+          designer: selectedDesigner,
+          languages: payload.languages,
+          accountNames: selectedAccounts.map((a) => a.displayName),
+          templateLinkUrl: validatedCanvaLinks[0]?.normalizedUrl || payload.notionUrl?.trim() || null,
+          customFields: payload.customFields,
+          bodyText: payload.bodyText,
+        });
+        createdNotionPageId = page.id;
+        createdNotionUrl = page.url || createdNotionUrl;
+      } catch (notionErr) {
+        console.error('Failed to create page in Notion API:', notionErr);
+        notionWarning = notionPageWarning(notionErr);
+      }
     }
 
     const task = await prisma.task.create({
@@ -423,6 +434,7 @@ export async function createMissingNotionPageAction(taskId: string) {
     });
     if (!task) return { success: false, error: 'Task not found' };
     await assertPermission('task.create', task.productionUnitId);
+    if (isLocalSource(task.productionUnit)) return { success: false, error: 'Production lokal tidak memakai Notion.' };
     if (!isMissingNotionPage(task.notionPageId)) return { success: false, error: 'Task ini sudah punya halaman Notion.' };
 
     const page = await createNotionTaskPage(task.productionUnit, {
@@ -513,14 +525,19 @@ export async function updateTaskFieldsAction(taskId: string, payload: TaskUpdate
         designer: true,
         doctype: true,
         designStatus: true,
+        productionUnit: { select: { id: true, source: true } },
       },
     });
 
     if (!existingTask) return { success: false, error: 'Task not found' };
 
+    // Status hanya dari lingkup production task (lokal: status production; Notion: status global)
     const targetStatus = payload.designStatusId
-      ? await prisma.designStatus.findUnique({ where: { id: payload.designStatusId } })
+      ? await prisma.designStatus.findFirst({
+          where: { AND: [statusScopeWhere(existingTask.productionUnit), { id: payload.designStatusId }] },
+        })
       : null;
+    if (payload.designStatusId && !targetStatus) return { success: false, error: 'Status tidak berlaku untuk production ini.' };
 
     // Designer task bundle mengikuti order bundle (sumber utama); ubah lewat drawer order di Billing Statement.
     if (payload.designerId !== undefined && existingTask.bundleOrderId) {
@@ -952,9 +969,11 @@ export async function fetchTaskMetadataOptionsAction(productionUnitId?: string) 
           { displayName: 'asc' },
         ],
       }),
+      // Production lokal: status production itu (urut alur); production Notion: status global
       prisma.designStatus.findMany({
+        where: statusScopeWhere(unit),
         select: { id: true, displayName: true, notionKey: true },
-        orderBy: { displayName: 'asc' },
+        orderBy: unit && isLocalSource(unit) ? [{ sortOrder: 'asc' }, { displayName: 'asc' }] : { displayName: 'asc' },
       }),
       canSeeBrand
         ? prisma.account.findMany({
@@ -984,6 +1003,7 @@ export async function fetchTaskMetadataOptionsAction(productionUnitId?: string) 
           fields,
           disabledFields: unit?.disabledFields ?? [],
           outputType: unit?.platform.outputType ?? 'canva_link',
+          source: unit?.source ?? 'notion',
         })
       ),
     };

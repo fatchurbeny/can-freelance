@@ -4,6 +4,8 @@ Dokumen ini mendokumentasikan alur eksekusi sinkronisasi data Notion API ke Post
 
 ---
 
+> **Production lokal** (`production_units.source = 'local'`, task `notion_page_id = 'local_…'`) tidak pernah disync/dipush; sync hanya membaca & membuat status global (`design_statuses.production_unit_id IS NULL`). Lihat [`local-production.md`](local-production.md).
+
 ## 🔄 Mode Sinkronisasi Data
 
 ```

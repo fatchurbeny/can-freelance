@@ -1,6 +1,6 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-09T07:00:52.176Z",
+  "generatedAt": "2026-12-09T07:30:20.911Z",
   "nodes": [
     {
       "id": "page:/account-team",
@@ -137,6 +137,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/app/actions/payroll-status.ts",
       "details": "Server Actions in src/app/actions/payroll-status.ts"
+    },
+    {
+      "id": "action:production-board",
+      "label": "production-board.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/actions/production-board.ts",
+      "details": "Server Actions in src/app/actions/production-board.ts"
     },
     {
       "id": "action:production-field",
@@ -1347,6 +1355,30 @@
       "details": "React UI Component in src/components/PreviewBanner.tsx"
     },
     {
+      "id": "component:BoardSettingsPanel",
+      "label": "BoardSettingsPanel",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/production-board/BoardSettingsPanel.tsx",
+      "details": "React UI Component in src/components/production-board/BoardSettingsPanel.tsx"
+    },
+    {
+      "id": "component:ColumnEditor",
+      "label": "ColumnEditor",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/production-board/ColumnEditor.tsx",
+      "details": "React UI Component in src/components/production-board/ColumnEditor.tsx"
+    },
+    {
+      "id": "component:StatusList",
+      "label": "StatusList",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/production-board/StatusList.tsx",
+      "details": "React UI Component in src/components/production-board/StatusList.tsx"
+    },
+    {
       "id": "component:AddFieldDrawer",
       "label": "AddFieldDrawer",
       "type": "component",
@@ -1449,6 +1481,14 @@
       "group": "React Components",
       "filepath": "src/components/production-wizard/StepSchema.tsx",
       "details": "React UI Component in src/components/production-wizard/StepSchema.tsx"
+    },
+    {
+      "id": "component:StepSource",
+      "label": "StepSource",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/production-wizard/StepSource.tsx",
+      "details": "React UI Component in src/components/production-wizard/StepSource.tsx"
     },
     {
       "id": "component:types",
@@ -2099,6 +2139,14 @@
       "details": "Server/shared library in src/lib/impro-sso.ts"
     },
     {
+      "id": "lib:local-status-presets",
+      "label": "local-status-presets.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/local-status-presets.ts",
+      "details": "Server/shared library in src/lib/local-status-presets.ts"
+    },
+    {
       "id": "lib:notion-body-blocks",
       "label": "notion-body-blocks.ts",
       "type": "action",
@@ -2201,6 +2249,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/lib/prisma.ts",
       "details": "Server/shared library in src/lib/prisma.ts"
+    },
+    {
+      "id": "lib:production-board",
+      "label": "production-board.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/production-board.ts",
+      "details": "Server/shared library in src/lib/production-board.ts"
     },
     {
       "id": "lib:production-field-mapping",
@@ -2497,6 +2553,14 @@
       "group": "Prisma DB Models",
       "filepath": "prisma/schema.prisma",
       "details": "Prisma model ProductionUnit (table production_units)"
+    },
+    {
+      "id": "model:KanbanColumn",
+      "label": "KanbanColumn Model",
+      "type": "model",
+      "group": "Prisma DB Models",
+      "filepath": "prisma/schema.prisma",
+      "details": "Prisma model KanbanColumn (table kanban_columns)"
     },
     {
       "id": "model:ProductionField",
@@ -2937,6 +3001,12 @@
     {
       "source": "action:approval-payroll",
       "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:approval-payroll",
+      "target": "lib:notion-link",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -3482,6 +3552,12 @@
     },
     {
       "source": "action:parameter-issue",
+      "target": "lib:notion-link",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:parameter-issue",
       "target": "lib:encryption",
       "relation": "invokes",
       "confidence": "EXTRACTED"
@@ -3529,6 +3605,54 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "action:production-board",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-board",
+      "target": "lib:access",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-board",
+      "target": "component:kanban-config",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-board",
+      "target": "lib:production-board",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-board",
+      "target": "model:ProductionUnit",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-board",
+      "target": "model:KanbanColumn",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-board",
+      "target": "model:Task",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-board",
+      "target": "model:DesignStatus",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "action:production-field",
       "target": "lib:prisma",
       "relation": "invokes",
@@ -3549,6 +3673,12 @@
     {
       "source": "action:production-field",
       "target": "lib:production-field-mapping",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-field",
+      "target": "lib:production-board",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -3597,6 +3727,12 @@
     {
       "source": "action:production-unit",
       "target": "lib:notion-provision",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-unit",
+      "target": "lib:production-board",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -3753,6 +3889,12 @@
     {
       "source": "action:qa",
       "target": "lib:notion-link",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:qa",
+      "target": "lib:production-board",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -4028,6 +4170,12 @@
     },
     {
       "source": "api:/agent/tasks/[taskId]",
+      "target": "lib:production-board",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]",
       "target": "lib:agent-api",
       "relation": "invokes",
       "confidence": "EXTRACTED"
@@ -4065,6 +4213,12 @@
     {
       "source": "api:/agent/tasks/[taskId]/status",
       "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/status",
+      "target": "lib:production-board",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -4851,6 +5005,12 @@
     {
       "source": "page:/production/[slug]",
       "target": "lib:access",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "page:/production/[slug]",
+      "target": "lib:production-board",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -6086,6 +6246,12 @@
     },
     {
       "source": "component:EditProductionDrawer",
+      "target": "component:BoardSettingsPanel",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:EditProductionDrawer",
       "target": "component:StepOutput",
       "relation": "renders",
       "confidence": "EXTRACTED"
@@ -6385,6 +6551,54 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "component:BoardSettingsPanel",
+      "target": "action:production-board",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:BoardSettingsPanel",
+      "target": "component:StatusList",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:BoardSettingsPanel",
+      "target": "component:ColumnEditor",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ColumnEditor",
+      "target": "action:production-board",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ColumnEditor",
+      "target": "component:kanban-config",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ColumnEditor",
+      "target": "component:PortalSelect",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ColumnEditor",
+      "target": "component:PortalMultiSelect",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:StatusList",
+      "target": "action:production-board",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "component:AddFieldDrawer",
       "target": "action:production-field",
       "relation": "invokes",
@@ -6524,6 +6738,12 @@
     },
     {
       "source": "component:ProductionWizard",
+      "target": "component:StepSource",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ProductionWizard",
       "target": "component:types",
       "relation": "renders",
       "confidence": "EXTRACTED"
@@ -6596,6 +6816,12 @@
     },
     {
       "source": "component:StepReview",
+      "target": "lib:local-status-presets",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:StepReview",
       "target": "component:types",
       "relation": "renders",
       "confidence": "EXTRACTED"
@@ -6604,6 +6830,18 @@
       "source": "component:StepSchema",
       "target": "lib:production-field-mapping",
       "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:StepSource",
+      "target": "lib:local-status-presets",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:StepSource",
+      "target": "component:types",
+      "relation": "renders",
       "confidence": "EXTRACTED"
     },
     {
@@ -6637,6 +6875,18 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "component:ProductionOverview",
+      "target": "component:kanban-config",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ProductionPageClient",
+      "target": "component:kanban-config",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "component:ProductionPageClient",
       "target": "component:TopBar",
       "relation": "renders",
@@ -6657,6 +6907,12 @@
     {
       "source": "component:ProductionToolbar",
       "target": "component:board-filters",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:ProductionView",
+      "target": "component:kanban-config",
       "relation": "renders",
       "confidence": "EXTRACTED"
     },
@@ -7885,6 +8141,54 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "lib:production-board",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:production-board",
+      "target": "lib:notion-link",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:production-board",
+      "target": "component:kanban-config",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:production-board",
+      "target": "component:QACard",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:production-board",
+      "target": "lib:local-status-presets",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:production-board",
+      "target": "model:ProductionUnit",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:production-board",
+      "target": "model:DesignStatus",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:production-board",
+      "target": "model:KanbanColumn",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "lib:public-origin",
       "target": "lib:base-path",
       "relation": "invokes",
@@ -7977,6 +8281,12 @@
     {
       "source": "action:sync-notion",
       "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:sync-notion",
+      "target": "lib:notion-link",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -8091,6 +8401,12 @@
     {
       "source": "lib:task-mutations",
       "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "lib:production-board",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },

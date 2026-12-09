@@ -84,6 +84,18 @@ export default function AgentWebhookTab() {
   );
   const globalRow = rowFor(GLOBAL);
 
+  // Status pemicu: production lokal → status production itu; production Notion → status global; Global → semua
+  const scopeStatuses = useMemo(() => {
+    const all = data?.statuses ?? [];
+    const unitName = new Map((data?.productions ?? []).map((p) => [p.id, p.name]));
+    if (scope === GLOBAL) {
+      return all.map((s) => ({ ...s, label: s.productionUnitId ? `${s.displayName} · ${unitName.get(s.productionUnitId) ?? 'lokal'}` : s.displayName }));
+    }
+    const unit = data?.productions.find((p) => p.id === scope);
+    const ownerId = unit?.source === 'local' ? unit.id : null;
+    return all.filter((s) => s.productionUnitId === ownerId).map((s) => ({ ...s, label: s.displayName }));
+  }, [data, scope]);
+
   const toggle = (key: 'events' | 'triggerStatuses', value: string) =>
     setDraft((d) => ({ ...d, [key]: d[key].includes(value) ? d[key].filter((v) => v !== value) : [...d[key], value] }));
 
@@ -323,12 +335,12 @@ export default function AgentWebhookTab() {
         Status pemicu task.status_changed {draft.triggerStatuses.length === 0 && <span className="normal-case tracking-normal font-semibold">· kosong = semua status</span>}
       </div>
       <div className={KV_GRID}>
-        {data.statuses.map((s) => {
+        {scopeStatuses.map((s) => {
           const on = draft.triggerStatuses.includes(s.notionKey);
           return (
             <button key={s.notionKey} type="button" onClick={() => toggle('triggerStatuses', s.notionKey)} className={`${KV_ROW} items-center gap-3 px-5 py-2.5 text-left cursor-pointer hover:bg-gray-50/80 dark:hover:bg-[#16181d]/60`}>
               <Checkbox on={on} />
-              <span className="font-bold text-gray-900 dark:text-white">{s.displayName}</span>
+              <span className="font-bold text-gray-900 dark:text-white">{s.label}</span>
             </button>
           );
         })}
