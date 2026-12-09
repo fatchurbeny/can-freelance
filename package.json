@@ -8,6 +8,7 @@
     "pack:extension": "bash scripts/pack-extension.sh",
     "start": "NODE_ENV=production next start",
     "lint": "eslint",
+    "test": "tsx --test 'src/**/__tests__/*.test.ts'",
     "postinstall": "prisma generate",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "graphify": "tsx scripts/graphify-parser.ts",
