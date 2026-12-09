@@ -38,6 +38,10 @@ Dokumen ini hanya memuat **status aktif** dan keputusan yang masih berlaku, agar
 
 ## 📝 Sesi Terakhir
 
+### 2026-12-09 — Fix Dropbox Link tidak terisi untuk task approved (Claude Code, `⚙️ [Backend]`, branch `fix/dropbox-output-approved-tasks`)
+* Gejala: task "Seed Funding Pitch Deck (Seedline)" (agent_element, dibuat langsung di "Siap Upload") sudah berisi 3 zip di folder File Request, tapi Dropbox Link tetap "Menunggu file diunggah".
+* Sebab: `syncDropboxOutputs` + `scanDropboxChecklists` (jalan di akhir sync Notion cron, ±tiap 30 mnt) membuang task `countsAsApproved`; "Siap Upload" = approved. Fix: `src/lib/dropbox-scan-scope.ts` (approved tetap dipindai bila dibuat ≤60 hari), pakai `dropboxFolderPath` tersimpan. Tes: `npm test`. Perlu rilis; sesudahnya sync berikutnya mengisi link otomatis.
+
 ### 2026-12-09 — Rilis `main` (PR #17 + #18) ke VPS (Claude Code, `🛡️ [DevOps & Release]`)
 * Backup `~/db-backups/can-freelance-20261209-151421-pre-brand-webhook-signing.dump` (87,6 MB, 41 tabel) → `psql -v ON_ERROR_STOP=1 -1`: `2026-12-09-agent-element-brand.sql` (UPDATE 1, `Templatejson` kini di platform `envato_element` = platform `agent-element`) + `2026-12-09-agent-webhook-signing-scheme.sql` (kolom `signing_scheme` default `portal`) → `VPS_SSH_PORT=2222 npm run deploy:vps` (BUILD_ID `fX2DyzyB3UAy5qeTtcbgc` → `LmmDYhFY__Jw_o4QAWhN8`).
 * Cek: PM2 online (0 unstable), `/login` 200, gerbang login OK, `/api/agent/tasks` tanpa key 401 / dengan key 200. Log error: hanya ping tes webhook 401 lama (sebelum rilis) + 1 "Failed to find Server Action" dari tab browser build lama (wajar).

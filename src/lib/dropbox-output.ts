@@ -14,6 +14,7 @@ import {
 } from '@/lib/dropbox';
 import { ensureUrlProperty, setNotionPageUrl } from '@/lib/notion-provision';
 import { isNotionLinked } from '@/lib/notion-link';
+import { dropboxScanStatusScope } from '@/lib/dropbox-scan-scope';
 
 import { UPLOAD_LINK_PROPERTY, DROPBOX_LINK_PROPERTY } from '@/lib/notion-field-types';
 
@@ -56,7 +57,8 @@ export function isDropboxUrl(url: string): boolean {
 }
 
 /**
- * Dipanggil saat sync: untuk task Dropbox yang belum punya output dan belum disetujui,
+ * Dipanggil saat sync: untuk task Dropbox yang belum punya output (termasuk task approved
+ * yang masih baru, lihat `dropboxScanStatusScope`),
  * jika folder upload sudah berisi file, buat shared link folder → Task.outputUrl.
  */
 export async function syncDropboxOutputs(): Promise<{ linked: number }> {
@@ -68,7 +70,7 @@ export async function syncDropboxOutputs(): Promise<{ linked: number }> {
       uploadRequestUrl: { not: null },
       outputUrl: null,
       productionUnit: { platform: { outputType: 'dropbox_link' }, dropboxRoot: { not: null } },
-      OR: [{ designStatus: null }, { designStatus: { countsAsApproved: false } }],
+      ...dropboxScanStatusScope(),
     },
     include: { productionUnit: true },
   });
@@ -76,7 +78,9 @@ export async function syncDropboxOutputs(): Promise<{ linked: number }> {
   let linked = 0;
   for (const task of tasks) {
     try {
-      const folder = taskFolderPath(task.productionUnit.dropboxRoot!, task.taskMonth, task.name ?? 'Untitled');
+      // Path yang disimpan saat File Request dibuat menang (tahan task di-rename)
+      const folder = task.dropboxFolderPath
+        ?? taskFolderPath(task.productionUnit.dropboxRoot!, task.taskMonth, task.name ?? 'Untitled');
       if (!(await folderHasFiles(folder))) continue;
       const link = await getOrCreateFolderLink(folder);
       if (!isDropboxUrl(link)) continue;

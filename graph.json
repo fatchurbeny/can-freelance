@@ -1,6 +1,6 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-09T08:13:21.131Z",
+  "generatedAt": "2026-12-09T09:09:45.828Z",
   "nodes": [
     {
       "id": "page:/account-team",
@@ -1859,6 +1859,14 @@
       "details": "React UI Component in src/app/not-found.tsx"
     },
     {
+      "id": "lib:__tests__/dropbox-scan-scope.test",
+      "label": "__tests__/dropbox-scan-scope.test.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/__tests__/dropbox-scan-scope.test.ts",
+      "details": "Server/shared library in src/lib/__tests__/dropbox-scan-scope.test.ts"
+    },
+    {
       "id": "lib:access",
       "label": "access.ts",
       "type": "action",
@@ -2089,6 +2097,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/lib/dropbox-output.ts",
       "details": "Server/shared library in src/lib/dropbox-output.ts"
+    },
+    {
+      "id": "lib:dropbox-scan-scope",
+      "label": "dropbox-scan-scope.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/dropbox-scan-scope.ts",
+      "details": "Server/shared library in src/lib/dropbox-scan-scope.ts"
     },
     {
       "id": "lib:dropbox",
@@ -7577,6 +7593,12 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "lib:__tests__/dropbox-scan-scope.test",
+      "target": "lib:dropbox-scan-scope",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "lib:access",
       "target": "lib:prisma",
       "relation": "invokes",
@@ -7956,6 +7978,12 @@
     },
     {
       "source": "lib:dropbox-checklist",
+      "target": "lib:dropbox-scan-scope",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:dropbox-checklist",
       "target": "lib:notion-provision",
       "relation": "invokes",
       "confidence": "EXTRACTED"
@@ -7999,6 +8027,12 @@
     {
       "source": "lib:dropbox-output",
       "target": "lib:notion-link",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:dropbox-output",
+      "target": "lib:dropbox-scan-scope",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
