@@ -1,6 +1,6 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-09T08:01:10.948Z",
+  "generatedAt": "2026-12-09T08:13:21.131Z",
   "nodes": [
     {
       "id": "page:/account-team",
@@ -6427,6 +6427,12 @@
     {
       "source": "component:AgentWebhookTab",
       "target": "action:agent-webhook",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AgentWebhookTab",
+      "target": "lib:agent-webhook",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },

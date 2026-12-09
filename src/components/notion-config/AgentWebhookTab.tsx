@@ -7,6 +7,7 @@ import {
   deleteAgentWebhookAction, getAgentWebhookSettingsAction, saveAgentWebhookAction, testAgentWebhookAction,
   type AgentWebhookRow, type AgentWebhookSettings,
 } from '@/app/actions/agent-webhook';
+import type { DeliveryResult, SigningMode } from '@/lib/agent-webhook';
 import {
   BTN, BTN_DANGER, BTN_PRIMARY, DOT, KV_GRID, KV_LABEL, KV_ROW, KV_VALUE, PANEL_HEAD, PANEL_NOTE, PANEL_TITLE,
   SECTION_GAP, TABLE, TD, TH, THEAD_ROW, TROW,
@@ -27,9 +28,12 @@ interface Draft {
   triggerStatuses: string[];
   secret: string;
   clearSecret: boolean;
+  signingScheme: SigningMode;
 }
 
-const emptyDraft = (): Draft => ({ url: '', enabled: true, events: EVENT_OPTIONS.map((e) => e.id), triggerStatuses: [], secret: '', clearSecret: false });
+const SIGNING_OPTIONS: [SigningMode, string][] = [['portal', 'Portal (x-agent-signature)'], ['standard', 'Standard Webhooks']];
+
+const emptyDraft = (): Draft => ({ url: '', enabled: true, events: EVENT_OPTIONS.map((e) => e.id), triggerStatuses: [], secret: '', clearSecret: false, signingScheme: 'portal' });
 
 function Checkbox({ on }: { on: boolean }) {
   return (
@@ -51,6 +55,8 @@ export default function AgentWebhookTab() {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [showSecret, setShowSecret] = useState(false);
   const [busy, setBusy] = useState<'save' | 'test' | 'delete' | null>(null);
+  /** Hasil "Kirim tes" terakhir untuk scope aktif: status HTTP + body respons penerima. */
+  const [testResult, setTestResult] = useState<(DeliveryResult & { at: number }) | null>(null);
   const [origin, setOrigin] = useState('');
   useEffect(() => setOrigin(window.location.origin), []);
 
@@ -73,10 +79,11 @@ export default function AgentWebhookTab() {
   useEffect(() => {
     const row = rowFor(scope);
     setDraft(row
-      ? { url: row.url, enabled: row.enabled, events: row.events, triggerStatuses: row.triggerStatuses, secret: '', clearSecret: false }
+      ? { url: row.url, enabled: row.enabled, events: row.events, triggerStatuses: row.triggerStatuses, secret: '', clearSecret: false, signingScheme: row.signingScheme }
       : emptyDraft());
     setShowSecret(false);
   }, [scope, rowFor]);
+  useEffect(() => setTestResult(null), [scope]);
 
   const scopes = useMemo(
     () => [{ id: GLOBAL, name: 'Global (semua production)', slug: null as string | null }, ...(data?.productions ?? []).map((p) => ({ id: p.id, name: p.name, slug: p.slug }))],
@@ -109,6 +116,7 @@ export default function AgentWebhookTab() {
         events: draft.events,
         triggerStatuses: draft.triggerStatuses,
         secret: draft.clearSecret ? '' : draft.secret.trim() ? draft.secret.trim() : undefined,
+        signingScheme: draft.signingScheme,
       });
       if (!res.success) { toast.error(res.error || 'Gagal menyimpan webhook.'); return; }
       toast.success('Webhook disimpan');
@@ -124,6 +132,7 @@ export default function AgentWebhookTab() {
     try {
       const res = await testAgentWebhookAction(current.id);
       if (!res.success || !res.result) { toast.error(res.error || 'Gagal mengirim tes.'); return; }
+      setTestResult({ ...res.result, at: Date.now() });
       if (res.result.ok) toast.success(`Tes terkirim (HTTP ${res.result.status})`);
       else toast.error(`Tes gagal: ${res.result.error ?? 'tanpa respons'} (${res.result.attempts}x)`);
       await load();
@@ -257,11 +266,59 @@ export default function AgentWebhookTab() {
           </button>
         </div>
       </div>
+      {testResult && (
+        <dl className={KV_GRID} aria-live="polite">
+          <div className={KV_ROW}>
+            <dt className={KV_LABEL}>Hasil tes</dt>
+            <dd className={`${KV_VALUE} ${testResult.ok ? '' : 'text-rose-600 dark:text-rose-300'}`}>
+              <span className="flex items-center gap-2">
+                <span aria-hidden className={`${DOT} ${testResult.ok ? 'bg-[#00a67d]' : 'bg-rose-500'}`} />
+                {testResult.status ? `HTTP ${testResult.status}` : 'Tanpa respons'}
+                {!testResult.ok && testResult.error && testResult.error !== `HTTP ${testResult.status}` ? ` · ${testResult.error}` : ''}
+                <span className="font-normal text-gray-500 dark:text-gray-400">· {testResult.attempts}x · {fmtTime(testResult.at)}</span>
+              </span>
+            </dd>
+          </div>
+          <div className={KV_ROW}>
+            <dt className={KV_LABEL}>Tanda tangan</dt>
+            <dd className={`${KV_VALUE} font-normal text-gray-600 dark:text-gray-300`}>
+              {testResult.signing === 'standard-webhooks'
+                ? 'Standard Webhooks + x-agent-signature'
+                : testResult.signing === 'portal'
+                  ? 'Portal (x-agent-signature)'
+                  : 'Tanpa tanda tangan (secret kosong)'}
+            </dd>
+          </div>
+          <div className={KV_ROW}>
+            <dt className={KV_LABEL}>Respons penerima</dt>
+            <dd className={`${KV_VALUE} font-normal`}>
+              {testResult.responseText
+                ? <code className="block whitespace-pre-wrap break-all font-mono text-[11px] text-gray-700 dark:text-gray-300">{testResult.responseText}</code>
+                : <span className="text-gray-400">(body kosong)</span>}
+            </dd>
+          </div>
+          <div className={KV_ROW}>
+            <dt className={KV_LABEL}>Langkah</dt>
+            <dd className={`${KV_VALUE} font-normal ${testResult.ok ? 'text-gray-600 dark:text-gray-300' : 'text-rose-600 dark:text-rose-300'}`}>
+              {testResult.ok
+                ? 'Penerima menerima tes.'
+                : testResult.status === 401 || testResult.status === 403
+                  ? testResult.signing === 'none'
+                    ? 'Penerima menolak panggilan tanpa tanda tangan. Salin webhook key / signing secret dari penerima ke kolom Secret / key, pilih Standard Webhooks bila penerima memakainya (Orca: "standard signature"), Simpan, lalu Kirim tes lagi.'
+                    : testResult.signing === 'portal'
+                      ? 'Penerima menolak tanda tangan. Bila penerima memakai Standard Webhooks (Orca: "standard signature"), pilih Tanda tangan › Standard Webhooks, Simpan, lalu Kirim tes lagi.'
+                      : 'Penerima menolak tanda tangan. Pastikan Secret / key sama persis dengan webhook key di penerima (bukan URL webhook).'
+                  : 'Cek URL webhook dan respons penerima.'}
+            </dd>
+          </div>
+        </dl>
+      )}
       <div className={KV_GRID}>
         <div className={KV_ROW}>
           <label htmlFor="aw-url" className={KV_LABEL}>URL webhook</label>
           <input
             id="aw-url"
+            autoComplete="off"
             value={draft.url}
             onChange={(e) => setDraft((d) => ({ ...d, url: e.target.value }))}
             placeholder="https://bot.example.com/hooks/portal"
@@ -285,15 +342,21 @@ export default function AgentWebhookTab() {
           </div>
         </div>
         <div className={KV_ROW}>
-          <label htmlFor="aw-secret" className={KV_LABEL}>Secret HMAC</label>
+          <label htmlFor="aw-secret" className={KV_LABEL}>Secret / key</label>
           <div className="relative flex-1">
             <input
               id="aw-secret"
               type={showSecret ? 'text' : 'password'}
+              autoComplete="new-password"
+              spellCheck={false}
               value={draft.secret}
               disabled={draft.clearSecret}
-              onChange={(e) => setDraft((d) => ({ ...d, secret: e.target.value }))}
-              placeholder={current?.hasSecret ? 'Tersimpan · isi untuk mengganti' : 'Opsional, min. 16 karakter'}
+              onChange={(e) => {
+                const secret = e.target.value;
+                // whsec_ = format Standard Webhooks → pilih mode itu otomatis
+                setDraft((d) => ({ ...d, secret, signingScheme: secret.trim().startsWith('whsec_') ? 'standard' : d.signingScheme }));
+              }}
+              placeholder={current?.hasSecret ? 'Tersimpan · isi untuk mengganti' : 'Opsional · tempel webhook key / signing secret penerima'}
               className="min-h-11 w-full rounded-none border-0 bg-gray-50/50 pl-5 pr-11 font-mono text-xs text-gray-900 outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-[#ff5e1f] disabled:opacity-50 dark:bg-[#16181d]/50 dark:text-white dark:focus:bg-[#16181d]"
             />
             <button type="button" onClick={() => setShowSecret((v) => !v)} aria-label={showSecret ? 'Sembunyikan secret' : 'Tampilkan secret'} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 cursor-pointer">
@@ -312,6 +375,30 @@ export default function AgentWebhookTab() {
             <Checkbox on={draft.clearSecret} />
             {current?.hasSecret ? 'Kirim tanpa tanda tangan' : 'Belum ada secret'}
           </button>
+        </div>
+        <div className={KV_ROW}>
+          <span className={KV_LABEL}>Tanda tangan</span>
+          <div className="grid flex-1 grid-cols-2 divide-x divide-[#f0f0f0] dark:divide-[#272a34]">
+            {SIGNING_OPTIONS.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={draft.signingScheme === value}
+                onClick={() => setDraft((d) => ({ ...d, signingScheme: value }))}
+                className={`min-h-11 px-3 text-xs font-bold cursor-pointer ${draft.signingScheme === value ? 'bg-[#ff5e1f] text-white' : 'bg-gray-50/50 text-gray-700 hover:bg-gray-100 dark:bg-[#16181d]/50 dark:text-gray-300 dark:hover:bg-[#16181d]'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className={KV_ROW}>
+          <span className={KV_LABEL}>Keterangan</span>
+          <span className={`${KV_VALUE} font-normal text-gray-600 dark:text-gray-300`}>
+            {draft.signingScheme === 'standard'
+              ? 'Untuk penerima Standard Webhooks (mis. Orca "standard signature"): tempel webhook key penerima, dengan atau tanpa whsec_.'
+              : 'Header x-agent-signature (HMAC hex) untuk bot sendiri.'}
+          </span>
         </div>
       </div>
 

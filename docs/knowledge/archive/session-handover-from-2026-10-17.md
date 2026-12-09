@@ -295,3 +295,9 @@ Entri yang dipindah dari `session-handover.md`. Cari dengan `grep`; jangan dibac
 ### 2026-12-09 — Production lokal tanpa Notion (PR #16)
 * Detail fitur & keputusan: [`local-production.md`](local-production.md); entri sesi lengkap dipindah ke `archive/session-handover-from-2026-10-17.md`.
 
+### 2026-12-09 — Rilis `main` (PR #15 + #16) ke VPS (Claude Code, `🛡️ [DevOps & Release]`)
+* PR #15 (±14:05, sesi lain): backup `…-20261209-140345-pre-agent-webhook.dump`, SQL webhook, `AGENT_API_KEY` dibuat di VPS (cadangan `.env.bak-pre-agent-key`).
+* **PR #16 (±14:40)**: backup `~/db-backups/can-freelance-20261209-143316-pre-local-production.dump` (88 MB, 40 tabel) → `psql -v ON_ERROR_STOP=1 -1`: SQL webhook (ulang, no-op) + `2026-12-09-local-production.sql` (3 production `notion`, 8 kolom Kanban masing-masing) → `VPS_SSH_PORT=2222 npm run deploy:vps` (BUILD_ID `vk8-GAuXBMgfK4TiKULrz` → `fX2DyzyB3UAy5qeTtcbgc`).
+* Cek: PM2 online (0 unstable restart), `/login` 200, `/production` 307 → `/login`, `/api/notion/databases` 401, `/api/agent/tasks` tanpa key 401 / dengan key 200, log error bersih. Board Notion dengan login **belum dicek di browser** (pemilik).
+* Gotcha: worktree tanpa `.env` → `next build` gagal di "Collecting page data" (PrismaClient tanpa `DATABASE_URL`); salin `.env` dari checkout utama dulu (dikecualikan dari tar).
+* **Menunggu pemilik**: buka board Notion (Lamongan, SC_Canva, SC_Elements) dengan login; berikan `AGENT_API_KEY` ke bot; isi URL webhook di Notion Config › Agent AI; uji production lokal (Alur designer AI).
