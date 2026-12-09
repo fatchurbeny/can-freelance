@@ -291,3 +291,7 @@ Entri yang dipindah dari `session-handover.md`. Cari dengan `grep`; jangan dibac
 * Keputusan (koordinator): `agent_locked` terpisah dari `counts_as_approved` (default = approved, jadi production Notion sama); preset AI: Review AD & Siap Upload dikunci bot, hanya Siap Upload approved, Brief tidak submitted. Izin CRUD status/kolom = `production.create`.
 * Diuji di Postgres sementara (port 55433, bukan DB bersama): SQL 2× + `migrate diff` kosong, wizard lokal, task lokal (`local_…`, tanpa panggilan Notion), Agent API (scope + 403 lock), webhook status pemicu lokal, CRUD status/kolom, kolom Notion (simpan/aksi tetap/reset), `tsc` + `next build`.
 * PR #16 di-merge (`f93e763`), **dirilis ke VPS 2026-12-09** (lihat entri rilis di bawah).
+
+### 2026-12-09 — Production lokal tanpa Notion (PR #16)
+* Detail fitur & keputusan: [`local-production.md`](local-production.md); entri sesi lengkap dipindah ke `archive/session-handover-from-2026-10-17.md`.
+

@@ -85,6 +85,7 @@ export default function ProductionWizard({ platforms, latestSyncLog }: Props) {
       platformId: data.platformId,
       source: data.source,
       localPreset: data.localPreset,
+      brandNames: data.source === 'local' ? data.brandNames : [],
       notionMode: data.notionMode,
       parentPageId: data.parentPageId,
       databaseId: data.databaseId,

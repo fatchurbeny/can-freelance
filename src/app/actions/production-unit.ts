@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
+import { ensurePlatformBrands } from '@/lib/production-brands';
 import { getAccess, denyUnless, denyWrite } from '@/lib/access';
 import { registerNotionDatabase } from '@/lib/notion-registry';
 import { syncNotionData } from '@/lib/sync-notion';
@@ -132,7 +133,11 @@ export async function syncPlatformOptionsToNotion(input: {
 export async function listPlatformsAction() {
   const denied = await denyUnless('rateCard.view', 'production.create');
   if (denied) return denied as never;
-  const platforms = await prisma.platform.findMany({ orderBy: { createdAt: 'asc' } });
+  const platforms = await prisma.platform.findMany({
+    orderBy: { createdAt: 'asc' },
+    // Nama production per platform: membedakan platform bernama mirip (mis. "Envato Elements" vs "envato_element")
+    include: { productionUnits: { where: { isActive: true }, select: { name: true }, orderBy: { createdAt: 'asc' } } },
+  });
   return JSON.parse(JSON.stringify(platforms));
 }
 
@@ -195,6 +200,8 @@ export interface CreateProductionUnitInput {
   source?: 'notion' | 'local';
   /** Preset status/kolom untuk production lokal. */
   localPreset?: string;
+  /** Production lokal: nama brand (akun) yang dipakai task; dibuat di platform production bila belum ada. */
+  brandNames?: string[];
   notionMode: 'create' | 'connect';
   parentPageId?: string;
   databaseId?: string;
@@ -262,6 +269,8 @@ export async function createProductionUnitAction(input: CreateProductionUnitInpu
       // Kolom Kanban per production: lokal = status + kolom preset; Notion = salinan kolom default
       if (source === 'local' && isLocalPresetKey(input.localPreset)) await seedLocalPreset(created.id, input.localPreset, tx);
       else await seedDefaultColumns(created.id, tx);
+      // Brand milik platform (dropdown Brand di task). Production Notion: brand tetap dari opsi Notion / Account & Team.
+      if (source === 'local') await ensurePlatformBrands(platform.id, input.brandNames ?? [], tx);
       return created;
     });
     if (source === 'notion') await registerNotionDatabase(name, databaseId, parentPageId);

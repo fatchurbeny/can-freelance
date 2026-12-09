@@ -27,6 +27,7 @@ export default function StepReview({ data, platform }: Props) {
         <>
           <Row label="Sumber" value="Lokal (tanpa Notion)" />
           <Row label="Status & kolom" value={isLocalPresetKey(data.localPreset) ? `${LOCAL_PRESETS[data.localPreset].label}: ${LOCAL_PRESETS[data.localPreset].description}` : ''} />
+          <Row label="Brand baru" value={data.brandNames.length ? data.brandNames.join(', ') : 'Tidak ada (pakai brand platform yang sudah ada)'} />
         </>
       ) : (
         <Row label="Notion" value={data.notionMode === 'create' ? `Buat database baru di page ${data.parentPageId}` : `Hubungkan database ${data.databaseId}`} />
