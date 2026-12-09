@@ -46,6 +46,17 @@ Flag alur designer AI (keputusan koordinator 2026-12-09, opsi A): status **tebal
   - Kolom: judul, warna, status, urutan, tambah/hapus, Simpan kolom. Production Notion: tombol **Default** menghapus baris kolom (kembali ke `COLUMNS`).
 - Hub menandai production lokal dengan badge **LOKAL**; Overview production lokal memakai kolom sebagai kartu status.
 
+## Brand (akun)
+
+Brand (`accounts`) milik **platform**, bukan production: dropdown Brand di task dan `brief.brand` Agent API hanya memakai brand platform production (`fetchTaskMetadataOptionsAction` → `accounts.platform_id = unit.platform_id`). Production lokal tidak butuh Notion untuk brand.
+
+- **Wizard** (Lokal): bagian **Brand** menampilkan brand platform terpilih + input brand baru; brand baru dibuat di platform saat production dibuat (`ensurePlatformBrands`, `src/lib/production-brands.ts`, cocok nama tanpa huruf besar/kecil → tidak duplikat).
+- **Edit Production › 5b · Brand** (hanya production lokal, izin `production.create`): daftar brand platform + jumlah task, tambah brand, dan **Pindahkan ke sini** untuk brand di platform lain yang belum dipakai task dan tanpa `canva_brand_id` (`src/app/actions/production-brand.ts`). Production Notion tetap lewat Account & Team / sync.
+- Task drawer & Buat Task: bila platform belum punya brand, muncul petunjuk (bukan dropdown kosong tanpa penjelasan).
+- Account & Team › Tambah Akun: tombol platform menampilkan nama production-nya (membedakan platform bernama mirip).
+
+**Insiden 2026-12-09**: brand "Templatejson" dibuat di platform **Envato Elements** (milik SC_Elements, belum berkontrak), sedangkan production lokal `agent_element` memakai platform baru **envato_element** → brand tidak muncul di task. Perbaikan data: `prisma/sql/2026-12-09-agent-element-brand.sql` (idempoten; pindah hanya bila brand belum dipakai task). Dua platform Envato bernama mirip masih ada (lihat "Belum selesai" di handover).
+
 ## Designer AI (webhook & Agent API)
 
 - Notion Config › Agent AI: daftar "Status pemicu" per baris production mengikuti lingkup status production itu (lokal: status lokal; Notion: status global). Baris Global menampilkan semua status (status lokal diberi nama production-nya).
@@ -61,5 +72,7 @@ Flag alur designer AI (keputusan koordinator 2026-12-09, opsi A): status **tebal
 3. Cek: `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` → kosong.
 4. Deploy `main` seperti biasa (`VPS_SSH_PORT=2222 npm run deploy:vps`). Tidak ada env baru.
 5. Uji: Production Hub › Tambah Production › Lokal › Alur designer AI; buat task, assign "Dsgn-Element (AI)"; atur URL webhook di Notion Config › Agent AI baris production itu dan centang status pemicu (mis. Review AD - Referensi, Review AD - Desain).
+
+Perbaikan brand agent_element (PR brand, sesudah PR #16): backup DB → `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f prisma/sql/2026-12-09-agent-element-brand.sql` (output `UPDATE 1` lalu baris `Templatejson | envato_element`; ulang = `UPDATE 0`) → deploy `main`. Tanpa perubahan skema/env.
 
 Rollback kode aman: kolom/tabel baru diabaikan kode lama (production lokal lalu tampak sebagai production Notion tanpa database, jadi arsipkan dulu bila rollback).

@@ -12,6 +12,7 @@ import {
 } from '@/app/actions/production-unit';
 import ProductionFieldsPanel from './production-fields/ProductionFieldsPanel';
 import BoardSettingsPanel from './production-board/BoardSettingsPanel';
+import BrandPanel from './production-board/BrandPanel';
 import StepOutput from './production-wizard/StepOutput';
 import { INITIAL_DATA } from './production-wizard/types';
 
@@ -173,6 +174,7 @@ export default function EditProductionDrawer({ unit, onClose }: Props) {
               onChange={(patch) => { if (patch.dropboxRoot !== undefined) setDropboxRoot(patch.dropboxRoot); }}
             />
           </div>
+          {isLocal && <BrandPanel unitId={unit.id} sectionClassName={SECTION} number="5b" />}
           <BoardSettingsPanel unitId={unit.id} sectionClassName={SECTION} number="6" />
           {error && <p className="px-5 py-3 text-xs font-bold text-rose-500">{error}</p>}
         </div>

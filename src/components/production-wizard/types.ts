@@ -22,6 +22,8 @@ export interface WizardData {
   source: ProductionSourceChoice;
   /** Preset status/kolom production lokal (local-status-presets.ts). */
   localPreset: string;
+  /** Production lokal: brand baru yang dibuat di platform saat production dibuat (dropdown Brand di task). */
+  brandNames: string[];
   notionMode: NotionMode;
   parentPageId: string;
   databaseId: string;
@@ -54,6 +56,7 @@ export const INITIAL_DATA: WizardData = {
   platformId: '',
   source: 'notion',
   localPreset: 'ai_designer',
+  brandNames: [],
   notionMode: 'create',
   parentPageId: '',
   databaseId: '',
