@@ -12,10 +12,16 @@ export interface PlatformOption {
 /** Production hanya dibuat untuk platform yang sudah berkontrak (Rate Card → Kontrak). */
 export const isContracted = (platform: PlatformOption | undefined) => platform?.baseRate != null;
 
+export type ProductionSourceChoice = 'notion' | 'local';
+
 export interface WizardData {
   name: string;
   slug: string;
   platformId: string;
+  /** 'local' = tanpa Notion (langkah Notion Database & Skema Field dilewati). */
+  source: ProductionSourceChoice;
+  /** Preset status/kolom production lokal (local-status-presets.ts). */
+  localPreset: string;
   notionMode: NotionMode;
   parentPageId: string;
   databaseId: string;
@@ -46,11 +52,16 @@ export const INITIAL_DATA: WizardData = {
   name: '',
   slug: '',
   platformId: '',
+  source: 'notion',
+  localPreset: 'ai_designer',
   notionMode: 'create',
   parentPageId: '',
   databaseId: '',
   dropboxRoot: '',
 };
+
+/** Langkah yang dilewati production lokal. */
+export const LOCAL_SKIPPED_STEPS: number[] = [STEP.NOTION, STEP.SCHEMA];
 
 export function slugifyName(text: string): string {
   return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');

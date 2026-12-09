@@ -22,6 +22,8 @@ interface Props {
   /** Properti database Notion; null = skema tidak bisa dibaca. */
   properties: { name: string; type: string }[] | null;
   onSaved: () => void;
+  /** Production lokal: tanpa Notion → hanya aktif/mati field, tanpa nama properti. */
+  isLocal?: boolean;
 }
 
 const ALL_KEYS = Object.keys(DEFAULT_FIELD_ALIASES) as FieldKey[];
@@ -46,7 +48,7 @@ function currentName(key: FieldKey, mapping: FieldMapping, properties: { name: s
 }
 
 /** Struktur field inti per production: nama properti Notion per field dan field opsional yang dimatikan. */
-export default function CoreFieldStructure({ unitId, fieldMapping, disabledFields, properties, onSaved }: Props) {
+export default function CoreFieldStructure({ unitId, fieldMapping, disabledFields, properties, onSaved, isLocal = false }: Props) {
   const [names, setNames] = useState<Record<string, string>>({});
   const [disabled, setDisabled] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -86,7 +88,7 @@ export default function CoreFieldStructure({ unitId, fieldMapping, disabledField
 
   return (
     <div className="divide-y divide-[#f0f0f0] dark:divide-[#272a34] font-sans">
-      {properties === null && (
+      {properties === null && !isLocal && (
         <p className="px-5 py-3 text-xs text-amber-600">Skema Notion tidak bisa dibaca. Nama properti hanya bisa dipilih dari nama default.</p>
       )}
       {GROUPS.map((group) => (
@@ -103,6 +105,9 @@ export default function CoreFieldStructure({ unitId, fieldMapping, disabledField
                   <span className="truncate" title={CORE_FIELD_META[key].label}>{CORE_FIELD_META[key].label}</span>
                 </div>
                 <div className="flex-1 min-w-0 flex items-stretch">
+                  {isLocal ? (
+                    <span className="flex-1 px-5 flex items-center text-xs text-gray-500 dark:text-gray-400">{on ? 'Aktif' : 'Tidak dipakai'}</span>
+                  ) : (
                   <PortalSelect
                     ariaLabel={`Nama di Notion untuk ${CORE_FIELD_META[key].label}`}
                     value={names[key] ?? ''}
@@ -110,6 +115,7 @@ export default function CoreFieldStructure({ unitId, fieldMapping, disabledField
                     disabled={!on}
                     onChange={(value) => setNames((prev) => ({ ...prev, [key]: value }))}
                   />
+                  )}
                 </div>
                 <div className="w-14 shrink-0 border-l border-[#f0f0f0] dark:border-[#272a34] flex items-center justify-center">
                   {group.locked ? (

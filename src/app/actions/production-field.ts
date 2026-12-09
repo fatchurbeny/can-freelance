@@ -20,6 +20,7 @@ import {
   type FieldKey,
   type FieldMapping,
 } from '@/lib/production-field-mapping';
+import { isLocalSource } from '@/lib/production-board';
 import { CREATABLE_FIELD_TYPES, fieldTypeInfo } from '@/lib/notion-field-types';
 
 type FieldOption = { name: string; color?: string };
@@ -27,8 +28,13 @@ type FieldOption = { name: string; color?: string };
 async function findUnit(unitId: string) {
   const unit = await prisma.productionUnit.findUnique({ where: { id: unitId } });
   if (!unit) throw new Error('Production tidak ditemukan.');
-  if (!unit.notionTaskDbId) throw new Error('Production ini belum punya database Notion.');
+  // Production lokal: field disimpan di app saja (tanpa properti Notion)
+  if (!isLocalSource(unit) && !unit.notionTaskDbId) throw new Error('Production ini belum punya database Notion.');
   return unit;
+}
+
+function assertNotionUnit(unit: { source?: string | null }) {
+  if (isLocalSource(unit)) throw new Error('Production lokal tidak punya skema Notion.');
 }
 
 function revalidateFields() {
@@ -55,7 +61,7 @@ export async function getProductionFieldConfigAction(unitId: string) {
         where: { productionUnitId: unit.id },
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
       }),
-      listDatabaseProperties(unit.notionTaskDbId).catch(() => null),
+      isLocalSource(unit) ? Promise.resolve(null) : listDatabaseProperties(unit.notionTaskDbId).catch(() => null),
     ]);
     return {
       success: true,
@@ -97,11 +103,14 @@ export async function updateCoreFieldStructureAction(input: {
       if (name !== DEFAULT_FIELD_ALIASES[key as FieldKey][0]) mapping[key as FieldKey] = name;
     }
 
-    const report = await validateExistingDatabase(unit.notionTaskDbId, { mapping, disabled });
-    if (report.typeMismatch.length > 0) {
-      throw new Error(`Tipe properti tidak cocok: ${report.typeMismatch.map((m) => `${m.name} (butuh ${m.expected}, ada ${m.found})`).join(', ')}.`);
+    let added: string[] = [];
+    if (!isLocalSource(unit)) {
+      const report = await validateExistingDatabase(unit.notionTaskDbId, { mapping, disabled });
+      if (report.typeMismatch.length > 0) {
+        throw new Error(`Tipe properti tidak cocok: ${report.typeMismatch.map((m) => `${m.name} (butuh ${m.expected}, ada ${m.found})`).join(', ')}.`);
+      }
+      added = await addMissingProperties(unit.notionTaskDbId, unit.platformId, report.missing);
     }
-    const added = await addMissingProperties(unit.notionTaskDbId, unit.platformId, report.missing);
 
     await prisma.productionUnit.update({
       where: { id: unit.id },
@@ -140,7 +149,9 @@ export async function createProductionFieldAction(input: CreateProductionFieldIn
     const options = info.hasOptions ? cleanOptions(input.options) : [];
 
     const targets = input.scope === 'platform'
-      ? await prisma.productionUnit.findMany({ where: { platformId: unit.platformId, isActive: true, notionTaskDbId: { not: '' } } })
+      ? await prisma.productionUnit.findMany({
+          where: { platformId: unit.platformId, isActive: true, OR: [{ notionTaskDbId: { not: '' } }, { source: 'local' }] },
+        })
       : [unit];
 
     const created: string[] = [];
@@ -150,7 +161,9 @@ export async function createProductionFieldAction(input: CreateProductionFieldIn
         if (knownPropertyNames(target.fieldMapping as FieldMapping).has(name)) {
           throw new Error(`"${name}" sudah dipakai field inti.`);
         }
-        const propertyId = await ensureCustomProperty(target.notionTaskDbId, { name, type: input.type, options });
+        const propertyId = isLocalSource(target)
+          ? null
+          : await ensureCustomProperty(target.notionTaskDbId, { name, type: input.type, options });
         const last = await prisma.productionField.aggregate({ where: { productionUnitId: target.id }, _max: { sortOrder: true } });
         await prisma.productionField.upsert({
           where: { productionUnitId_name: { productionUnitId: target.id, name } },
@@ -214,7 +227,7 @@ export async function updateProductionFieldAction(input: {
         where: { productionUnitId_name: { productionUnitId: unit.id, name: newName } },
       });
       if (clash) throw new Error(`Field "${newName}" sudah ada.`);
-      await renameProperty(unit.notionTaskDbId, field.name, newName);
+      if (!isLocalSource(unit)) await renameProperty(unit.notionTaskDbId, field.name, newName);
       await prisma.$transaction([
         prisma.productionField.update({ where: { id: field.id }, data: { name: newName } }),
         prisma.$executeRaw(Prisma.sql`
@@ -227,7 +240,7 @@ export async function updateProductionFieldAction(input: {
 
     if (input.options && info?.hasOptions) {
       const options = cleanOptions(input.options);
-      await ensureSelectOptions(unit.notionTaskDbId, newName || field.name, options.map((o) => o.name));
+      if (!isLocalSource(unit)) await ensureSelectOptions(unit.notionTaskDbId, newName || field.name, options.map((o) => o.name));
       const current = (field.options as FieldOption[] | null) ?? [];
       const merged = [...current, ...options.filter((o) => !current.some((c) => c.name.toLowerCase() === o.name.toLowerCase()))];
       data.options = merged;
@@ -253,6 +266,7 @@ export async function refreshProductionFieldsAction(unitId: string) {
   if (denied) return denied as never;
   try {
     const unit = await findUnit(unitId);
+    assertNotionUnit(unit);
     const extra = await readExtraProperties(unit.notionTaskDbId, unit.fieldMapping as FieldMapping);
     const fields = await prisma.productionField.findMany({ where: { productionUnitId: unit.id } });
     let maxOrder = fields.reduce((m, f) => Math.max(m, f.sortOrder), 0);
@@ -321,6 +335,7 @@ export async function recreateProductionFieldAction(id: string) {
   try {
     const field = await prisma.productionField.findUnique({ where: { id }, include: { productionUnit: true } });
     if (!field) throw new Error('Field tidak ditemukan.');
+    assertNotionUnit(field.productionUnit);
     if (!CREATABLE_FIELD_TYPES.includes(field.type)) throw new Error('Tipe field ini hanya bisa dibuat langsung di Notion.');
     const propertyId = await ensureCustomProperty(field.productionUnit.notionTaskDbId, {
       name: field.name,
@@ -340,9 +355,10 @@ export async function removeMissingProductionFieldAction(id: string) {
   const denied = await denyWrite('production.create');
   if (denied) return denied as never;
   try {
-    const field = await prisma.productionField.findUnique({ where: { id } });
+    const field = await prisma.productionField.findUnique({ where: { id }, include: { productionUnit: { select: { source: true } } } });
     if (!field) throw new Error('Field tidak ditemukan.');
-    if (!field.missingInNotion) throw new Error('Field masih ada di Notion. Sembunyikan saja, atau hapus properti di Notion dulu.');
+    // Production lokal: field boleh dihapus kapan saja (tidak ada properti Notion)
+    if (!isLocalSource(field.productionUnit) && !field.missingInNotion) throw new Error('Field masih ada di Notion. Sembunyikan saja, atau hapus properti di Notion dulu.');
     await prisma.productionField.delete({ where: { id } });
     revalidateFields();
     return { success: true };

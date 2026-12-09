@@ -22,8 +22,9 @@ export interface AgentWebhookRow {
 }
 
 export interface AgentWebhookSettings {
-  productions: { id: string; name: string; slug: string }[];
-  statuses: { notionKey: string; displayName: string }[];
+  productions: { id: string; name: string; slug: string; source: string }[];
+  /** productionUnitId null = status global (Notion); terisi = status production lokal. */
+  statuses: { notionKey: string; displayName: string; productionUnitId: string | null }[];
   agents: { id: string; displayName: string; status: string }[];
   webhooks: AgentWebhookRow[];
   apiKeyConfigured: boolean;
@@ -33,8 +34,11 @@ export interface AgentWebhookSettings {
 export async function getAgentWebhookSettingsAction(): Promise<AgentWebhookSettings> {
   await assertPermission('integration.manage');
   const [productions, statuses, agents, webhooks] = await Promise.all([
-    prisma.productionUnit.findMany({ where: { isActive: true }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, slug: true } }),
-    prisma.designStatus.findMany({ orderBy: { displayName: 'asc' }, select: { notionKey: true, displayName: true } }),
+    prisma.productionUnit.findMany({ where: { isActive: true }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, slug: true, source: true } }),
+    prisma.designStatus.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { displayName: 'asc' }],
+      select: { notionKey: true, displayName: true, productionUnitId: true },
+    }),
     prisma.designer.findMany({ where: { isAgent: true }, orderBy: { displayName: 'asc' }, select: { id: true, displayName: true, status: true } }),
     prisma.agentWebhook.findMany({ orderBy: { createdAt: 'asc' } }),
   ]);

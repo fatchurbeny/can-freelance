@@ -1,5 +1,6 @@
 'use client';
 
+import type { ColumnConfig } from './kanban/kanban-config';
 import { useState } from 'react';
 import ProductionTabNav, { ProductionTab } from './ProductionTabNav';
 import ProductionOverview from './ProductionOverview';
@@ -23,6 +24,10 @@ interface Props {
   canSeeIssueTabs?: boolean;
   /** Tab Canva Insights: `insights.view` dan platform punya akun dengan Canva brand ID. */
   canSeeInsights?: boolean;
+  /** Kolom Kanban production (getBoardColumns). */
+  columns: ColumnConfig[];
+  /** Production lokal (tanpa Notion). */
+  isLocal?: boolean;
 }
 
 export default function ProductionView({
@@ -35,6 +40,8 @@ export default function ProductionView({
   canCreateTask = true,
   canSeeIssueTabs = true,
   canSeeInsights = false,
+  columns,
+  isLocal = false,
 }: Props) {
   // `?task=<id>` (tautan webhook agent) → langsung ke Kanban, SortableTaskLists membuka drawer task
   const deepLinkTask = useSearchParams().has('task');
@@ -65,11 +72,11 @@ export default function ProductionView({
       />
 
       {activeTab === 'overview' && (
-        <ProductionOverview tasks={kanbanTasks} selectedMonths={selectedMonths} />
+        <ProductionOverview tasks={kanbanTasks} selectedMonths={selectedMonths} columns={isLocal ? columns : undefined} />
       )}
 
       {activeTab === 'kanban' && (
-        <SortableTaskLists tasks={kanbanTasks} selectedMonths={selectedMonths} onCreateTask={canCreateTask ? () => setCreateOpen(true) : undefined} />
+        <SortableTaskLists tasks={kanbanTasks} columns={columns} selectedMonths={selectedMonths} onCreateTask={canCreateTask ? () => setCreateOpen(true) : undefined} />
       )}
 
       {canSeeIssueTabs && activeTab === 'parameterIssue' && (

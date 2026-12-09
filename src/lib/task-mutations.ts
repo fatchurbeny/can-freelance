@@ -5,6 +5,8 @@
  */
 import { Client } from '@notionhq/client';
 import prisma from '@/lib/prisma';
+import type { Prisma } from '../../generated/prisma';
+import { isLocalSource, statusScopeWhere } from '@/lib/production-board';
 import { decrypt } from '@/lib/encryption';
 import { markdownToNotionBlocks } from '@/lib/notion-body-blocks';
 import { pushBodyToNotion } from '@/lib/notion-body-push';
@@ -130,33 +132,37 @@ export async function syncNotionPageBodyBlocks(client: Client, pageId: string, b
   await pushBodyToNotion(client, pageId, bodyText, markdownToNotionBlocks);
 }
 
-export async function findPrismaDesignStatus(statusKey: string) {
+/**
+ * Cari DesignStatus untuk `statusKey` di lingkup production `unit`:
+ * - production lokal: hanya status milik production itu, cocok tepat (notionKey/displayName, tanpa alias);
+ * - production Notion / tanpa unit: hanya status global (sync Notion), dengan alias lama (QA, Aproved, …).
+ */
+export async function findPrismaDesignStatus(statusKey: string, unit?: { id: string; source?: string | null } | null) {
+  const scope = statusScopeWhere(unit);
+  const find = (where: Prisma.DesignStatusWhereInput) => prisma.designStatus.findFirst({ where: { AND: [scope, where] } });
+
   // 1. Direct search (case-insensitive)
-  let status = await prisma.designStatus.findFirst({
-    where: {
-      OR: [
-        { notionKey: { equals: statusKey, mode: 'insensitive' } },
-        { displayName: { equals: statusKey, mode: 'insensitive' } },
-      ],
-    },
+  let status = await find({
+    OR: [
+      { notionKey: { equals: statusKey, mode: 'insensitive' } },
+      { displayName: { equals: statusKey, mode: 'insensitive' } },
+    ],
   });
-  if (status) return status;
+  if (status || isLocalSource(unit)) return status;
 
   // 2. Alias mapping fallback
   const clean = statusKey.toLowerCase();
   if (clean.includes('qa') || clean.includes('q&a')) {
-    status = await prisma.designStatus.findFirst({
-      where: {
-        OR: [
-          { notionKey: { contains: 'QA', mode: 'insensitive' } },
-          { displayName: { contains: 'QA', mode: 'insensitive' } },
-        ],
-      },
+    status = await find({
+      OR: [
+        { notionKey: { contains: 'QA', mode: 'insensitive' } },
+        { displayName: { contains: 'QA', mode: 'insensitive' } },
+      ],
     });
   } else if (clean.includes('aprov') || clean.includes('approv')) {
     const isProfile = clean.includes('profile');
-    status = await prisma.designStatus.findFirst({
-      where: isProfile
+    status = await find(
+      isProfile
         ? { notionKey: { contains: 'Profile', mode: 'insensitive' } }
         : {
             AND: [
@@ -164,27 +170,17 @@ export async function findPrismaDesignStatus(statusKey: string) {
               { NOT: { notionKey: { contains: 'Profile', mode: 'insensitive' } } },
             ],
           },
-    });
+    );
   } else if (clean.includes('progress')) {
-    status = await prisma.designStatus.findFirst({
-      where: { notionKey: { contains: 'Progress', mode: 'insensitive' } },
-    });
+    status = await find({ notionKey: { contains: 'Progress', mode: 'insensitive' } });
   } else if (clean.includes('start')) {
-    status = await prisma.designStatus.findFirst({
-      where: { notionKey: { contains: 'Start', mode: 'insensitive' } },
-    });
+    status = await find({ notionKey: { contains: 'Start', mode: 'insensitive' } });
   } else if (clean.includes('review')) {
-    status = await prisma.designStatus.findFirst({
-      where: { notionKey: { contains: 'Review', mode: 'insensitive' } },
-    });
+    status = await find({ notionKey: { contains: 'Review', mode: 'insensitive' } });
   } else if (clean.includes('draft')) {
-    status = await prisma.designStatus.findFirst({
-      where: { notionKey: { contains: 'Draft', mode: 'insensitive' } },
-    });
+    status = await find({ notionKey: { contains: 'Draft', mode: 'insensitive' } });
   } else if (clean.includes('reject')) {
-    status = await prisma.designStatus.findFirst({
-      where: { notionKey: { contains: 'Reject', mode: 'insensitive' } },
-    });
+    status = await find({ notionKey: { contains: 'Reject', mode: 'insensitive' } });
   }
   return status;
 }
@@ -205,10 +201,16 @@ export async function applyTaskStatus(
     include: {
       designStatus: true,
       doctype: { select: { qaChecklist: true } },
-      productionUnit: { select: { fieldMapping: true, platform: { select: { outputType: true } } } },
+      productionUnit: { select: { id: true, source: true, fieldMapping: true, platform: { select: { outputType: true } } } },
     },
   });
   if (!task) return { success: false, error: 'Task not found' };
+  // Status harus milik lingkup production task (lokal: status production itu; Notion: status global)
+  const expectedUnitId = isLocalSource(task.productionUnit) ? task.productionUnit.id : null;
+  if ((status.productionUnitId ?? null) !== expectedUnitId) {
+    return { success: false, error: `Status "${status.displayName}" bukan status production ini.` };
+  }
+  const localUnit = isLocalSource(task.productionUnit);
   const previousStatus = task.designStatus?.displayName ?? task.designStatus?.notionKey ?? null;
 
   // Checklist QA (production Dropbox): QA → In Review hanya bila semua item tercentang
@@ -235,7 +237,7 @@ export async function applyTaskStatus(
   if (isDropbox && isQaStatus(status)) runInBackground('dropbox-checklist-scan', async () => { await scanDropboxChecklists([taskId]); });
 
   // 2. Offload international Notion API network call to background
-  if (isNotionLinked(task.notionPageId)) {
+  if (!localUnit && isNotionLinked(task.notionPageId)) {
     runInBackground(`Update Notion Status for Task ${task.name || taskId}`, async () => {
       const notionClient = await getNotionClient();
       if (!notionClient) return;
@@ -286,17 +288,20 @@ export async function insertTaskComment(
     data: { taskId: task.id, content, authorName: author.name, authorIsAgent: author.isAgent },
   });
 
-  try {
-    const notionClient = await getNotionClient();
-    if (notionClient && isNotionLinked(task.notionPageId)) {
-      const text = author.isAgent && author.name ? `[${author.name}] ${content}` : content;
-      await notionClient.comments.create({
-        parent: { page_id: task.notionPageId },
-        rich_text: [{ text: { content: text.slice(0, 2000) } }],
-      });
+  // Task production lokal punya ID `local_…` → isNotionLinked false, tidak ada panggilan Notion
+  if (isNotionLinked(task.notionPageId)) {
+    try {
+      const notionClient = await getNotionClient();
+      if (notionClient) {
+        const text = author.isAgent && author.name ? `[${author.name}] ${content}` : content;
+        await notionClient.comments.create({
+          parent: { page_id: task.notionPageId },
+          rich_text: [{ text: { content: text.slice(0, 2000) } }],
+        });
+      }
+    } catch (notionErr) {
+      console.error('Failed to sync comment to Notion:', notionErr);
     }
-  } catch (notionErr) {
-    console.error('Failed to sync comment to Notion:', notionErr);
   }
 
   emitAgentEvent({ event: 'task.comment_added', taskId: task.id, actor: author, comment: content });

@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma';
+import { LOCAL_PAGE_PREFIX } from '@/lib/notion-link';
 import { isBodyPushBusy } from '@/lib/notion-body-push';
 import { Client } from '@notionhq/client';
 import { decrypt } from '@/lib/encryption';
@@ -207,9 +208,12 @@ export async function pushPendingLocalChangesToNotion() {
   const pendingTasks = await prisma.task.findMany({
     where: {
       syncStatus: 'PENDING_PUSH',
-      NOT: {
-        notionPageId: { startsWith: 'sync_mock_page_' }
-      }
+      // Production lokal tidak pernah dipush ke Notion
+      productionUnit: { source: 'notion' },
+      NOT: [
+        { notionPageId: { startsWith: 'sync_mock_page_' } },
+        { notionPageId: { startsWith: LOCAL_PAGE_PREFIX } },
+      ],
     },
     include: {
       designer: true,
@@ -429,8 +433,9 @@ export async function syncNotionData(mode: NotionSyncMode = 'incremental') {
     }
 
     // One sync target per active production unit (its own Notion task database)
+    // Production lokal (source 'local') tidak punya database Notion → tidak disync
     const productionUnits = await prisma.productionUnit.findMany({
-      where: { isActive: true },
+      where: { isActive: true, source: 'notion' },
       orderBy: { createdAt: 'asc' },
     });
     const syncTargets = productionUnits.map((unit) => ({ databaseId: unit.notionTaskDbId, unit }));
@@ -459,7 +464,8 @@ export async function syncNotionData(mode: NotionSyncMode = 'incremental') {
 
       // Ensure reference metadata exists (designers & statuses are global; doctypes & accounts are per platform)
       const designers = await prisma.designer.findMany();
-      const statuses = await prisma.designStatus.findMany();
+      // Hanya status global; status production lokal tidak pernah dipakai/ditimpa sync Notion
+      const statuses = await prisma.designStatus.findMany({ where: { productionUnitId: null } });
 
       const allSyncedNotionIds: string[] = [];
       const syncedUnitIds: string[] = [];
@@ -606,6 +612,7 @@ export async function syncNotionData(mode: NotionSyncMode = 'incremental') {
                   countsAsSubmitted: isSubmitted,
                   countsAsApproved: isApproved,
                   countsAsProfileOnly: isProfileOnly,
+                  agentLocked: isApproved,
                 }
               });
               statuses.push(newS);
@@ -991,7 +998,7 @@ export async function syncNotionData(mode: NotionSyncMode = 'incremental') {
       const designers = await prisma.designer.findMany({ where: { status: 'Active' } });
       const doctypes = await prisma.doctype.findMany();
       const accounts = await prisma.account.findMany();
-      const statuses = await prisma.designStatus.findMany();
+      const statuses = await prisma.designStatus.findMany({ where: { productionUnitId: null } });
 
       if (designers.length === 0 || doctypes.length === 0 || accounts.length === 0) {
         throw new Error('Database is unseeded. Run seeding first before syncing.');
@@ -1007,7 +1014,7 @@ export async function syncNotionData(mode: NotionSyncMode = 'incremental') {
       
       const nowTime = new Date();
       let mockCreatedCount = 0;
-      const mockUnit = await prisma.productionUnit.findFirst({ where: { isActive: true }, orderBy: { createdAt: 'asc' } });
+      const mockUnit = await prisma.productionUnit.findFirst({ where: { isActive: true, source: 'notion' }, orderBy: { createdAt: 'asc' } });
       if (!mockUnit) throw new Error('Belum ada production aktif untuk mock sync.');
 
       for (let i = 0; i < numNewTasks; i++) {

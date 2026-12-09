@@ -1,5 +1,6 @@
 'use client';
 
+import type { ColumnConfig } from './kanban/kanban-config';
 import { useState } from 'react';
 import TopBar from './TopBar';
 import ProductionView from './ProductionView';
@@ -18,6 +19,10 @@ interface Props {
   canCreateTask?: boolean;
   canSeeIssueTabs?: boolean;
   canSeeInsights?: boolean;
+  /** Kolom Kanban production (getBoardColumns). */
+  columns: ColumnConfig[];
+  /** Production lokal (tanpa Notion). */
+  isLocal?: boolean;
 }
 
 export default function ProductionPageClient({
@@ -34,6 +39,8 @@ export default function ProductionPageClient({
   canCreateTask = true,
   canSeeIssueTabs = true,
   canSeeInsights = false,
+  columns,
+  isLocal = false,
 }: Props) {
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -62,6 +69,8 @@ export default function ProductionPageClient({
             canCreateTask={canCreateTask}
             canSeeIssueTabs={canSeeIssueTabs}
             canSeeInsights={canSeeInsights}
+            columns={columns}
+            isLocal={isLocal}
           />
         </main>
       </div>

@@ -13,12 +13,34 @@ export interface ColumnConfig {
   actions?: CardAction[];
 }
 
-export const COLUMNS: ColumnConfig[] = [
+/** Palet warna titik kolom. Kelas ditulis utuh agar Tailwind menemukannya; kunci disimpan di kanban_columns.color. */
+export const COLUMN_COLORS: Record<string, string> = {
+  gray: 'bg-gray-400',
+  'indigo-light': 'bg-indigo-300',
+  indigo: 'bg-indigo-400',
+  violet: 'bg-violet-400',
+  sky: 'bg-sky-400',
+  blue: 'bg-blue-400',
+  amber: 'bg-amber-400',
+  orange: 'bg-orange-400',
+  emerald: 'bg-emerald-400',
+  teal: 'bg-teal-400',
+  pink: 'bg-pink-400',
+  rose: 'bg-rose-400',
+};
+
+export function colorDot(color: string | null | undefined): string {
+  return (color && COLUMN_COLORS[color]) || COLUMN_COLORS.gray;
+}
+
+/** Kolom default (production Notion tanpa baris kanban_columns, dan seed production Notion baru). */
+export const COLUMNS: Array<ColumnConfig & { color: string }> = [
   {
     id: 'draft',
     title: 'Draft',
     statuses: ['Draft', 'draft'],
     dot: 'bg-gray-400',
+    color: 'gray',
     emptyMessage: 'No Draft tasks.',
   },
   {
@@ -26,6 +48,7 @@ export const COLUMNS: ColumnConfig[] = [
     title: 'Not Started',
     statuses: ['Not started', 'Not Started', 'not started'],
     dot: 'bg-indigo-300',
+    color: 'indigo-light',
     emptyMessage: 'No Not Started tasks.',
   },
   {
@@ -33,6 +56,7 @@ export const COLUMNS: ColumnConfig[] = [
     title: 'In Progress',
     statuses: ['In progress', 'In Progress', 'in progress'],
     dot: 'bg-indigo-400',
+    color: 'indigo',
     emptyMessage: 'No In Progress tasks.',
   },
   {
@@ -40,6 +64,7 @@ export const COLUMNS: ColumnConfig[] = [
     title: 'QA',
     statuses: ['QA', 'qa', 'Q&A', 'q&a', 'In QA', 'in qa', 'QA Process', 'Quality Assurance', 'Testing/QA', 'QA/Testing'],
     dot: 'bg-amber-400',
+    color: 'amber',
     emptyMessage: 'No tasks in QA.',
     actions: [{ label: 'Move In Review', target: 'In Review', doneLabel: 'Moved to In Review' }],
   },
@@ -48,6 +73,7 @@ export const COLUMNS: ColumnConfig[] = [
     title: 'In Review',
     statuses: ['In Review', 'In review'],
     dot: 'bg-blue-400',
+    color: 'blue',
     emptyMessage: 'No tasks in review.',
     actions: [
       { label: 'Approved', target: 'Aproved', doneLabel: 'Approved' },
@@ -59,6 +85,7 @@ export const COLUMNS: ColumnConfig[] = [
     title: 'Approved',
     statuses: ['Aproved', 'Approved'],
     dot: 'bg-emerald-400',
+    color: 'emerald',
     emptyMessage: 'No approved tasks.',
   },
   {
@@ -66,6 +93,7 @@ export const COLUMNS: ColumnConfig[] = [
     title: 'Approved - Profile Only',
     statuses: ['Aproved-Profile Only', 'Approved-Profile Only'],
     dot: 'bg-teal-400',
+    color: 'teal',
     emptyMessage: 'No profile-only tasks.',
   },
   {
@@ -73,6 +101,7 @@ export const COLUMNS: ColumnConfig[] = [
     title: 'Reject',
     statuses: ['Reject', 'reject'],
     dot: 'bg-rose-400',
+    color: 'rose',
     emptyMessage: 'No rejected tasks.',
   },
 ];

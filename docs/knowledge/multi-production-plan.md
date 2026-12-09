@@ -81,7 +81,7 @@
 **Scope:** `billing-statement`, `ApprovalPayrollTable`, task detail.
 - [x] Billing Statement di-group per ProductionUnit (+ total keseluruhan). Tabel "Per Production" di summary (`src/components/billing/ProductionBreakdown.tsx`), total = `totalMonthlyPayout`; diverifikasi di browser (Lamongan IDR 4.830.000 = total).
 - [x] Custom field tampil & editable di detail task (simpan lokal ke `Task.customFields`; tulis balik ke Notion belum).
-- [ ] Diskusi tampilan Kanban per platform.
+- [x] Kanban per platform: kolom per production (`kanban_columns`) + production lokal tanpa Notion (2026-12-09, [`local-production.md`](local-production.md)).
 
 ---
 

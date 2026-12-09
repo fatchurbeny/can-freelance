@@ -39,7 +39,8 @@ Entitas brand / klien.
 
 ### 5. `DesignStatus` (Tabel `design_statuses`)
 Entitas tahapan / status pengerjaan desain di Kanban.
-* **Kolom Utama**: `id`, `displayName`, `notionKey`, `order`, `color`.
+* **Kolom Utama**: `id`, `displayName`, `notionKey` (unik), `statusGroup`, flag `countsAsSubmitted` / `countsAsApproved` / `countsAsProfileOnly` (payroll & laporan), `agentLocked` (bot AI tidak boleh set), `productionUnitId` (null = global dari Notion; terisi = status production lokal), `sortOrder`.
+* **`KanbanColumn`** (`kanban_columns`): kolom Kanban per production (`statusKeys[]`, `color`, `actions`, `sortOrder`); tanpa baris = kolom default. **`ProductionUnit.source`**: `notion` | `local`. Detail: [`local-production.md`](local-production.md).
 
 ### 6. `ContractRate` (Tabel `contract_rates`)
 Tarif kontrak khusus per desainer/doctype.

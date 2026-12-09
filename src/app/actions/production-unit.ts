@@ -12,6 +12,7 @@ import {
   ensureSelectOptions,
   normalizeNotionId,
 } from '@/lib/notion-provision';
+import { isLocalPresetKey, isLocalSource, seedDefaultColumns, seedLocalPreset } from '@/lib/production-board';
 import { DEFAULT_FIELD_ALIASES, isFieldEnabled, type FieldKey, type FieldMapping } from '@/lib/production-field-mapping';
 
 /** Daftar production aktif untuk Sidebar & Production Hub (read-only, Fase 2). */
@@ -41,6 +42,7 @@ export async function createProductionTaskDatabaseAction(input: { unitId: string
   if (denied) return denied as never;
   try {
     const unit = await findUnit(input.unitId);
+    if (isLocalSource(unit)) throw new Error('Production lokal tidak memakai database Notion.');
     if (unit.notionTaskDbId) {
       return { success: true, created: false, databaseId: unit.notionTaskDbId };
     }
@@ -104,6 +106,7 @@ export async function syncPlatformOptionsToNotion(input: {
   const units = await prisma.productionUnit.findMany({
     where: {
       isActive: true,
+      source: 'notion',
       notionTaskDbId: { not: '' },
       ...(input.kind !== 'designer' && input.platformId ? { platformId: input.platformId } : {}),
     },
@@ -188,6 +191,10 @@ export interface CreateProductionUnitInput {
   name: string;
   slug?: string;
   platformId: string;
+  /** 'local' = tanpa Notion (status & kolom dikelola di portal). Default 'notion'. */
+  source?: 'notion' | 'local';
+  /** Preset status/kolom untuk production lokal. */
+  localPreset?: string;
   notionMode: 'create' | 'connect';
   parentPageId?: string;
   databaseId?: string;
@@ -217,10 +224,14 @@ export async function createProductionUnitAction(input: CreateProductionUnitInpu
     const existing = await prisma.productionUnit.findUnique({ where: { slug } });
     if (existing) throw new Error(`Slug "${slug}" sudah dipakai production lain.`);
 
-    let databaseId: string;
+    const source = input.source === 'local' ? 'local' : 'notion';
+    let databaseId = '';
     let parentPageId: string | null = null;
 
-    if (input.notionMode === 'create') {
+    if (source === 'local') {
+      if (!isLocalPresetKey(input.localPreset)) throw new Error('Pilih preset status untuk production lokal.');
+      // Production lokal: tanpa database Notion (notionTaskDbId = '')
+    } else if (input.notionMode === 'create') {
       parentPageId = input.parentPageId ? normalizeNotionId(input.parentPageId) : null;
       if (!parentPageId) throw new Error('Parent page Notion wajib diisi (ID 32 karakter atau link page).');
       databaseId = await createTaskDatabase(parentPageId, { id: '', name, platformId: platform.id });
@@ -236,17 +247,24 @@ export async function createProductionUnitAction(input: CreateProductionUnitInpu
       }
     }
 
-    const unit = await prisma.productionUnit.create({
-      data: {
-        name,
-        slug,
-        platformId: platform.id,
-        notionTaskDbId: databaseId,
-        notionParentPageId: parentPageId,
-        dropboxRoot: platform.outputType === 'dropbox_link' ? input.dropboxRoot?.trim() || null : null,
-      },
+    const unit = await prisma.$transaction(async (tx) => {
+      const created = await tx.productionUnit.create({
+        data: {
+          name,
+          slug,
+          source,
+          platformId: platform.id,
+          notionTaskDbId: databaseId,
+          notionParentPageId: parentPageId,
+          dropboxRoot: platform.outputType === 'dropbox_link' ? input.dropboxRoot?.trim() || null : null,
+        },
+      });
+      // Kolom Kanban per production: lokal = status + kolom preset; Notion = salinan kolom default
+      if (source === 'local' && isLocalPresetKey(input.localPreset)) await seedLocalPreset(created.id, input.localPreset, tx);
+      else await seedDefaultColumns(created.id, tx);
+      return created;
     });
-    await registerNotionDatabase(name, databaseId, parentPageId);
+    if (source === 'notion') await registerNotionDatabase(name, databaseId, parentPageId);
 
     try { revalidatePath('/production', 'layout'); } catch (_) {}
     return { success: true, unit: JSON.parse(JSON.stringify(unit)) };
@@ -355,9 +373,11 @@ export async function updateProductionUnitAction(input: UpdateProductionUnitInpu
     });
     if (duplicate) throw new Error('Nama production sudah dipakai.');
 
-    const databaseId = input.databaseId.trim();
-    if (!databaseId) throw new Error('Database ID Notion wajib diisi.');
-    const databaseChanged = databaseId !== unit.notionTaskDbId;
+    const isLocal = isLocalSource(unit);
+    // Production lokal tidak punya database Notion; nilai databaseId diabaikan
+    const databaseId = isLocal ? '' : input.databaseId.trim();
+    if (!isLocal && !databaseId) throw new Error('Database ID Notion wajib diisi.');
+    const databaseChanged = !isLocal && databaseId !== unit.notionTaskDbId;
     if (databaseChanged) {
       const report = await validateExistingDatabase(databaseId, { mapping: unit.fieldMapping as FieldMapping, disabled: unit.disabledFields });
       if (report.typeMismatch.length > 0) {

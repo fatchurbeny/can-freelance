@@ -11,6 +11,7 @@ import {
   addMissingDatabasePropertiesAction,
 } from '@/app/actions/production-unit';
 import ProductionFieldsPanel from './production-fields/ProductionFieldsPanel';
+import BoardSettingsPanel from './production-board/BoardSettingsPanel';
 import StepOutput from './production-wizard/StepOutput';
 import { INITIAL_DATA } from './production-wizard/types';
 
@@ -18,6 +19,8 @@ export interface EditableUnit {
   id: string;
   name: string;
   slug: string;
+  /** 'notion' | 'local' */
+  source: string;
   notionTaskDbId: string;
   dropboxRoot: string | null;
   platform: { id: string; name: string; outputType: string };
@@ -40,7 +43,7 @@ const LABEL = 'w-[110px] sm:w-[150px] shrink-0 border-r border-[#f0f0f0] dark:bo
 const INPUT = 'w-full min-w-0 flex-1 min-h-[44px] rounded-none border-0 bg-gray-50/50 dark:bg-[#16181d]/50 px-5 font-sans text-xs font-bold text-gray-900 dark:text-white outline-none focus:bg-white dark:focus:bg-[#16181d] focus:ring-1 focus:ring-[#ff5e1f] transition-colors';
 const SECTION = 'px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-gray-400 bg-gray-50/50 dark:bg-[#16181d]/50';
 
-/** Drawer edit production: Info, Notion Database, Struktur Field, Field Tambahan, Output. */
+/** Drawer edit production: Info, Notion Database (atau Sumber lokal), Struktur Field, Field Tambahan, Output, Status & Kolom Kanban. */
 export default function EditProductionDrawer({ unit, onClose }: Props) {
   const router = useRouter();
   const [name, setName] = useState('');
@@ -64,7 +67,8 @@ export default function EditProductionDrawer({ unit, onClose }: Props) {
 
   if (!unit || typeof window === 'undefined') return null;
 
-  const databaseChanged = databaseId.trim() !== unit.notionTaskDbId;
+  const isLocal = unit.source === 'local';
+  const databaseChanged = !isLocal && databaseId.trim() !== unit.notionTaskDbId;
   const reportOk = report && report.missing.length === 0 && report.typeMismatch.length === 0;
 
   const check = async () => {
@@ -126,7 +130,13 @@ export default function EditProductionDrawer({ unit, onClose }: Props) {
             <div className="flex-1 px-5 flex items-center text-xs font-bold text-gray-900 dark:text-white">{unit.platform.name}<span className="ml-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">Terkunci</span></div>
           </div>
 
-          <div className={SECTION}>2 · Notion Database</div>
+          <div className={SECTION}>2 · {isLocal ? 'Sumber Data' : 'Notion Database'}</div>
+          {isLocal ? (
+            <div className="flex items-stretch text-xs min-h-[44px]">
+              <div className={LABEL}>Sumber</div>
+              <div className="flex-1 px-5 flex items-center text-xs font-bold text-gray-900 dark:text-white">Lokal (tanpa Notion)<span className="ml-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">Terkunci</span></div>
+            </div>
+          ) : (<>
           <div className="flex items-stretch text-xs min-h-[44px]">
             <div className={LABEL}>Database ID</div>
             <input className={`${INPUT} font-mono`} value={databaseId} onChange={(e) => { setDatabaseId(e.target.value); setReport(null); }} aria-label="Database ID" />
@@ -151,8 +161,9 @@ export default function EditProductionDrawer({ unit, onClose }: Props) {
               {message && <p className="text-gray-500 dark:text-gray-400">{message}</p>}
             </div>
           )}
+          </>)}
 
-          <ProductionFieldsPanel unitId={unit.id} unitName={unit.name} platformName={unit.platform.name} sectionClassName={SECTION} />
+          <ProductionFieldsPanel unitId={unit.id} unitName={unit.name} platformName={unit.platform.name} sectionClassName={SECTION} isLocal={isLocal} />
 
           <div className={SECTION}>5 · Output</div>
           <div className="p-4">
@@ -162,6 +173,7 @@ export default function EditProductionDrawer({ unit, onClose }: Props) {
               onChange={(patch) => { if (patch.dropboxRoot !== undefined) setDropboxRoot(patch.dropboxRoot); }}
             />
           </div>
+          <BoardSettingsPanel unitId={unit.id} sectionClassName={SECTION} number="6" />
           {error && <p className="px-5 py-3 text-xs font-bold text-rose-500">{error}</p>}
         </div>
 

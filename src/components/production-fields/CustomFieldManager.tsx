@@ -27,13 +27,15 @@ interface Props {
   fields: ProductionFieldRow[];
   onAdd: () => void;
   onChanged: () => void;
+  /** Production lokal: field hanya di app (tanpa Notion). */
+  isLocal?: boolean;
 }
 
 const BTN = 'h-8 px-3 border border-[#f0f0f0] dark:border-[#272a34] bg-white dark:bg-[#16181d] text-[11px] font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#20232b] cursor-pointer disabled:opacity-50 flex items-center gap-1.5';
 const ICON_BTN = 'size-8 shrink-0 border border-[#f0f0f0] dark:border-[#272a34] bg-white dark:bg-[#16181d] text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white cursor-pointer disabled:opacity-50 flex items-center justify-center';
 
 /** Daftar field tambahan production: tampil/edit, ganti nama, baca ulang skema Notion, buat ulang yang hilang. */
-export default function CustomFieldManager({ unitId, fields, onAdd, onChanged }: Props) {
+export default function CustomFieldManager({ unitId, fields, onAdd, onChanged, isLocal = false }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
@@ -66,9 +68,11 @@ export default function CustomFieldManager({ unitId, fields, onAdd, onChanged }:
   return (
     <div className="font-sans">
       <div className="flex items-center justify-end gap-2 px-5 py-2.5 bg-white dark:bg-[#0d0e12]">
-        <button type="button" onClick={refresh} disabled={refreshing} className={BTN}>
-          {refreshing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}Baca ulang skema
-        </button>
+        {!isLocal && (
+          <button type="button" onClick={refresh} disabled={refreshing} className={BTN}>
+            {refreshing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}Baca ulang skema
+          </button>
+        )}
         <button type="button" onClick={onAdd} className="h-8 px-3 bg-[#ff5e1f] hover:bg-[#ff7038] text-white text-[11px] font-bold uppercase tracking-wider cursor-pointer flex items-center gap-1.5">
           <Plus className="w-3.5 h-3.5" />Tambah field
         </button>
@@ -76,7 +80,7 @@ export default function CustomFieldManager({ unitId, fields, onAdd, onChanged }:
 
       {fields.length === 0 ? (
         <p className="px-5 py-4 text-xs text-gray-500 dark:text-gray-400 border-t border-[#f0f0f0] dark:border-[#272a34]">
-          Belum ada field tambahan. Tambah field baru, atau klik &ldquo;Baca ulang skema&rdquo; untuk memakai properti yang sudah ada di Notion.
+          {isLocal ? 'Belum ada field tambahan.' : <>Belum ada field tambahan. Tambah field baru, atau klik &ldquo;Baca ulang skema&rdquo; untuk memakai properti yang sudah ada di Notion.</>}
         </p>
       ) : (
         <div className="border-t border-[#f0f0f0] dark:border-[#272a34] divide-y divide-[#f0f0f0] dark:divide-[#272a34]">
@@ -150,7 +154,7 @@ export default function CustomFieldManager({ unitId, fields, onAdd, onChanged }:
         </div>
       )}
       <p className="px-5 py-3 text-[11px] text-gray-500 dark:text-gray-400 border-t border-[#f0f0f0] dark:border-[#272a34]">
-        Field disembunyikan dari app, bukan dihapus. Hapus properti langsung di Notion bila benar-benar tidak dipakai.
+        {isLocal ? 'Field disimpan di app saja (production lokal).' : 'Field disembunyikan dari app, bukan dihapus. Hapus properti langsung di Notion bila benar-benar tidak dipakai.'}
       </p>
     </div>
   );

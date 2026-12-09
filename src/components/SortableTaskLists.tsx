@@ -10,7 +10,7 @@ import { updateTaskStatusAction } from '@/app/actions/qa';
 import toast from 'react-hot-toast';
 import TaskDetailSheet from './TaskDetailSheet';
 import { useSyncQueue } from '@/context/SyncQueueContext';
-import { COLUMNS, STATUS_CARDS, monthSortKey, currentTaskMonth } from './kanban/kanban-config';
+import { monthSortKey, type ColumnConfig } from './kanban/kanban-config';
 import KanbanBoardHeader from './kanban/KanbanBoardHeader';
 
 interface QATask {
@@ -35,6 +35,8 @@ interface QATask {
 
 interface Props {
   tasks: QATask[];
+  /** Kolom Kanban production (getBoardColumns di server). */
+  columns: ColumnConfig[];
   selectedMonths?: string[];
   onCreateTask?: () => void;
 }
@@ -126,7 +128,7 @@ function deriveFacets(tasks: QATask[]): FilterFacets {
 
 import { saveBoardFiltersToStorage, getSavedBoardFiltersFromStorage } from '@/lib/use-persisted-filter';
 
-export default function SortableTaskLists({ tasks, selectedMonths, onCreateTask }: Props) {
+export default function SortableTaskLists({ tasks, columns: boardColumns, selectedMonths, onCreateTask }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>('lastEdited');
   const [query, setQuery] = useState(() => {
     const saved = getSavedBoardFiltersFromStorage();
@@ -201,7 +203,9 @@ export default function SortableTaskLists({ tasks, selectedMonths, onCreateTask 
   }, [tasks, selectedTask]);
 
 
-  const effectiveStatus = (task: QATask) => statusOverride[task.id] ?? task.designStatus?.notionKey ?? 'Draft';
+  // Task tanpa status masuk kolom pertama (default: Draft)
+  const fallbackStatus = boardColumns[0]?.statuses[0] ?? 'Draft';
+  const effectiveStatus = (task: QATask) => statusOverride[task.id] ?? task.designStatus?.notionKey ?? fallbackStatus;
 
   const facets = useMemo(() => deriveFacets(tasks), [tasks]);
   const hasAnyFilter =
@@ -210,7 +214,7 @@ export default function SortableTaskLists({ tasks, selectedMonths, onCreateTask 
 
   const columns = useMemo(
     () =>
-      COLUMNS.map((column) => {
+      boardColumns.map((column) => {
         const columnTasks = tasks
           .filter(
             (task) =>
@@ -220,11 +224,11 @@ export default function SortableTaskLists({ tasks, selectedMonths, onCreateTask 
           .sort((a, b) => compare(a, b, sortKey));
         return { ...column, tasks: columnTasks };
       }),
-    [tasks, filters, query, sortKey, statusOverride],
+    [boardColumns, tasks, filters, query, sortKey, statusOverride],
   );
 
   const actionsFor = (task: QATask) =>
-    COLUMNS.find((c) => c.statuses.includes(effectiveStatus(task)))?.actions ?? [];
+    boardColumns.find((c) => c.statuses.includes(effectiveStatus(task)))?.actions ?? [];
 
   const { enqueueAction } = useSyncQueue();
 

@@ -10,7 +10,8 @@ import StepSchema from './StepSchema';
 import StepOutput from './StepOutput';
 import StepReview from './StepReview';
 import { StepProgress, StepSuccess } from './StepResult';
-import { INITIAL_DATA, STEP, isContracted, type PlatformOption, type WizardData } from './types';
+import StepSource from './StepSource';
+import { INITIAL_DATA, LOCAL_SKIPPED_STEPS, STEP, isContracted, type PlatformOption, type WizardData } from './types';
 
 const DRAFT_KEY = 'production-wizard-draft';
 
@@ -67,6 +68,14 @@ export default function ProductionWizard({ platforms, latestSyncLog }: Props) {
     : step === STEP.NOTION ? notionReady
     : true;
 
+  // Production lokal melewati langkah Notion Database & Skema Field
+  const skipped = data.source === 'local' ? LOCAL_SKIPPED_STEPS : [];
+  const stepBy = (from: number, dir: 1 | -1) => {
+    let next = from + dir;
+    while (skipped.includes(next)) next += dir;
+    return Math.max(STEP.INFO, next);
+  };
+
   async function submit() {
     setStep(STEP.PROGRESS);
     setError(null);
@@ -74,6 +83,8 @@ export default function ProductionWizard({ platforms, latestSyncLog }: Props) {
       name: data.name,
       slug: data.slug,
       platformId: data.platformId,
+      source: data.source,
+      localPreset: data.localPreset,
       notionMode: data.notionMode,
       parentPageId: data.parentPageId,
       databaseId: data.databaseId,
@@ -105,7 +116,7 @@ export default function ProductionWizard({ platforms, latestSyncLog }: Props) {
       <div className="flex min-h-[calc(100vh-56px)] flex-col md:flex-row">
         <main className="flex min-h-0 min-w-0 flex-1 md:ml-56 flex-col gap-5 p-3 sm:p-6 md:p-8 bg-grid-pattern">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <WizardStepper current={step} />
+            <WizardStepper current={step} skipped={skipped} />
             {step <= STEP.REVIEW && (
               <button
                 type="button"
@@ -118,7 +129,12 @@ export default function ProductionWizard({ platforms, latestSyncLog }: Props) {
           </div>
 
           <div className="max-w-3xl w-full space-y-4">
-            {step === STEP.INFO && <StepInfo data={data} platforms={platforms} onChange={patch} />}
+            {step === STEP.INFO && (
+              <>
+                <StepInfo data={data} platforms={platforms} onChange={patch} />
+                <StepSource data={data} onChange={patch} />
+              </>
+            )}
             {step === STEP.NOTION && (
               <StepNotion data={data} platformId={data.platformId} onChange={patch} onReadyChange={setNotionReady} />
             )}
@@ -136,7 +152,7 @@ export default function ProductionWizard({ platforms, latestSyncLog }: Props) {
               <div className="flex items-center justify-between gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setStep((s) => Math.max(0, s - 1))}
+                  onClick={() => setStep((s) => stepBy(s, -1))}
                   disabled={step === STEP.INFO}
                   className="h-11 px-5 border border-[#f0f0f0] dark:border-[#272a34] text-xs font-semibold cursor-pointer disabled:opacity-40"
                 >
@@ -145,7 +161,7 @@ export default function ProductionWizard({ platforms, latestSyncLog }: Props) {
                 {step < STEP.REVIEW ? (
                   <button
                     type="button"
-                    onClick={() => setStep((s) => s + 1)}
+                    onClick={() => setStep((s) => stepBy(s, 1))}
                     disabled={!canNext}
                     className="h-11 px-5 bg-[#ff5e1f] text-white text-xs font-semibold cursor-pointer disabled:opacity-40"
                   >

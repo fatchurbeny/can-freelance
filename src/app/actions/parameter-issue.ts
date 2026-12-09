@@ -4,6 +4,7 @@ import { denyUnless, denyWrite } from '@/lib/access';
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { Client } from '@notionhq/client';
+import { isNotionLinked } from '@/lib/notion-link';
 import { decrypt } from '@/lib/encryption';
 import { runInBackground } from '@/lib/background-sync';
 import { pagePropertyNames } from '@/lib/notion-task-properties';
@@ -79,7 +80,7 @@ export async function updateTaskParametersAction(
       if (!notionClient) return;
 
       for (const task of tasks) {
-        if (task.notionPageId.startsWith('sync_mock_page_')) continue;
+        if (!isNotionLinked(task.notionPageId)) continue;
 
         try {
           const propertiesToUpdate: any = {};
@@ -121,7 +122,7 @@ export async function retryNotionSyncAction(taskId: string) {
     const task = await prisma.task.findUnique({ where: { id: taskId } });
     if (!task) return { success: false, error: 'Task not found' };
 
-    if (task.notionPageId.startsWith('sync_mock_page_')) {
+    if (!isNotionLinked(task.notionPageId)) {
       return { success: true };
     }
 

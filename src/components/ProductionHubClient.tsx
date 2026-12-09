@@ -15,6 +15,8 @@ interface UnitRow {
   name: string;
   slug: string;
   isActive: boolean;
+  /** 'notion' | 'local' (tanpa Notion) */
+  source: string;
   notionTaskDbId: string;
   dropboxRoot: string | null;
   platform: { id: string; name: string; outputType: string };
@@ -116,7 +118,7 @@ export default function ProductionHubClient({ units, latestSyncLog }: Props) {
             <div>
               <h1 className="font-sans text-base font-bold text-[#262626] dark:text-white">Production Hub</h1>
               <p className="font-sans text-xs text-gray-500 dark:text-gray-400">
-                Setiap production memiliki database Notion, platform, dan alur output sendiri.
+                Setiap production memiliki platform, alur output, dan database Notion sendiri (atau lokal tanpa Notion).
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -170,6 +172,7 @@ export default function ProductionHubClient({ units, latestSyncLog }: Props) {
                       <Link href={`/production/${unit.slug}`} className="flex items-center gap-2.5 font-semibold text-[#262626] dark:text-white hover:text-[#ff5e1f]">
                         <Files className="w-4 h-4 text-[#ff5e1f] shrink-0" />
                         {unit.name}
+                        {unit.source === 'local' && <span title="Tanpa Notion: status & kolom dikelola di portal" className="px-1.5 py-0.5 text-[9px] font-bold border border-[#ebebeb] dark:border-[#272a34] text-gray-500 dark:text-gray-400">LOKAL</span>}
                         {!unit.isActive && <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-gray-100 dark:bg-[#20232b] text-gray-500">ARSIP</span>}
                       </Link>
                     </td>
