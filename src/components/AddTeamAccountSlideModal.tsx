@@ -49,13 +49,13 @@ export default function AddTeamAccountSlideModal({ open, onClose, onCreated }: P
   const [bankName, setBankName] = useState('BCA');
   const [bankAccount, setBankAccount] = useState('');
   const [saving, setSaving] = useState(false);
-  const [platforms, setPlatforms] = useState<{ id: string; name: string }[]>([]);
+  const [platforms, setPlatforms] = useState<{ id: string; name: string; productionUnits?: { name: string }[] }[]>([]);
   const [platformId, setPlatformId] = useState('');
   const [accountColor, setAccountColor] = useState(BRAND_SWATCHES[0]);
 
   useEffect(() => {
     if (!open) return;
-    listPlatformsAction().then((list: { id: string; name: string }[]) => {
+    listPlatformsAction().then((list: { id: string; name: string; productionUnits?: { name: string }[] }[]) => {
       setPlatforms(list);
       setPlatformId((prev) => prev || list[0]?.id || '');
     });
@@ -269,13 +269,17 @@ export default function AddTeamAccountSlideModal({ open, onClose, onCreated }: P
                         key={p.id}
                         type="button"
                         onClick={() => setPlatformId(p.id)}
-                        className={`h-full min-h-[44px] px-4 font-sans text-xs font-bold uppercase transition-colors cursor-pointer flex items-center justify-center ${
+                        className={`h-full min-h-[44px] px-4 py-1.5 font-sans text-xs font-bold uppercase transition-colors cursor-pointer flex flex-col items-center justify-center text-center ${
                           platformId === p.id
                             ? 'bg-[#7c3aed] text-white font-bold'
                             : 'bg-gray-50/50 dark:bg-[#16181d]/50 hover:bg-gray-100 dark:hover:bg-[#16181d] text-gray-700 dark:text-gray-300'
                         }`}
                       >
-                        {p.name}
+                        <span>{p.name}</span>
+                        {/* Production di platform ini: membedakan platform bernama mirip; brand hanya muncul di task production platform yang sama */}
+                        <span className={`text-[10px] font-semibold normal-case ${platformId === p.id ? 'text-white/80' : 'text-gray-400'}`}>
+                          {p.productionUnits?.length ? p.productionUnits.map((u) => u.name).join(', ') : 'Belum ada production'}
+                        </span>
                       </button>
                     ))}
                   </div>

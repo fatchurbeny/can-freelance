@@ -1,6 +1,6 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-09T08:05:25.536Z",
+  "generatedAt": "2026-12-09T08:13:21.131Z",
   "nodes": [
     {
       "id": "page:/account-team",
@@ -145,6 +145,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/app/actions/production-board.ts",
       "details": "Server Actions in src/app/actions/production-board.ts"
+    },
+    {
+      "id": "action:production-brand",
+      "label": "production-brand.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/actions/production-brand.ts",
+      "details": "Server Actions in src/app/actions/production-brand.ts"
     },
     {
       "id": "action:production-field",
@@ -1363,6 +1371,14 @@
       "details": "React UI Component in src/components/production-board/BoardSettingsPanel.tsx"
     },
     {
+      "id": "component:BrandPanel",
+      "label": "BrandPanel",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/production-board/BrandPanel.tsx",
+      "details": "React UI Component in src/components/production-board/BrandPanel.tsx"
+    },
+    {
       "id": "component:ColumnEditor",
       "label": "ColumnEditor",
       "type": "component",
@@ -2257,6 +2273,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/lib/production-board.ts",
       "details": "Server/shared library in src/lib/production-board.ts"
+    },
+    {
+      "id": "lib:production-brands",
+      "label": "production-brands.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/production-brands.ts",
+      "details": "Server/shared library in src/lib/production-brands.ts"
     },
     {
       "id": "lib:production-field-mapping",
@@ -3653,6 +3677,36 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "action:production-brand",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-brand",
+      "target": "lib:access",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-brand",
+      "target": "lib:production-brands",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-brand",
+      "target": "model:Account",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-brand",
+      "target": "model:ProductionUnit",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "action:production-field",
       "target": "lib:prisma",
       "relation": "invokes",
@@ -3703,6 +3757,12 @@
     {
       "source": "action:production-unit",
       "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:production-unit",
+      "target": "lib:production-brands",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -6252,6 +6312,12 @@
     },
     {
       "source": "component:EditProductionDrawer",
+      "target": "component:BrandPanel",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:EditProductionDrawer",
       "target": "component:StepOutput",
       "relation": "renders",
       "confidence": "EXTRACTED"
@@ -6575,6 +6641,12 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "component:BrandPanel",
+      "target": "action:production-brand",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "component:ColumnEditor",
       "target": "action:production-board",
       "relation": "invokes",
@@ -6835,6 +6907,12 @@
     {
       "source": "component:StepSchema",
       "target": "lib:production-field-mapping",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:StepSource",
+      "target": "action:production-brand",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -8191,6 +8269,18 @@
     {
       "source": "lib:production-board",
       "target": "model:KanbanColumn",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:production-brands",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:production-brands",
+      "target": "model:Account",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },

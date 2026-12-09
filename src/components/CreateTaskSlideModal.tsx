@@ -61,6 +61,7 @@ export default function CreateTaskSlideModal({ productionUnitId, open, onClose, 
   const [doctypes, setDoctypes] = useState<OptionItem[]>([]);
   const [designStatuses, setDesignStatuses] = useState<OptionItem[]>([]);
   const [accounts, setAccounts] = useState<OptionItem[]>([]);
+  const [canSeeBrand, setCanSeeBrand] = useState(false);
 
   const [outputType, setOutputType] = useState<string>('canva_link');
   // Field tambahan production + field inti yang dimatikan
@@ -77,6 +78,7 @@ export default function CreateTaskSlideModal({ productionUnitId, open, onClose, 
         setDoctypes(res.data.doctypes || []);
         setDesignStatuses(res.data.designStatuses || []);
         setAccounts(res.data.accounts || []);
+        setCanSeeBrand(Boolean(res.data.canSeeBrand));
         setOutputType(res.data.outputType || 'canva_link');
         setCustomFieldDefs(res.data.fields || []);
         setDisabledFields(res.data.disabledFields || []);
@@ -403,6 +405,9 @@ export default function CreateTaskSlideModal({ productionUnitId, open, onClose, 
               </div>
               <div className="flex-1 px-5 py-2.5 flex items-center min-h-[44px] bg-white dark:bg-[#0d0e12]">
                 <div className="flex flex-wrap gap-2">
+                  {canSeeBrand && accounts.length === 0 && (
+                    <span className="text-[11px] font-sans text-amber-600">Belum ada brand untuk platform production ini. Tambahkan di Production Hub › Edit › Brand (production lokal) atau Account &amp; Team.</span>
+                  )}
                   {accounts.map((acc) => {
                     const selected = accountIds.includes(acc.id);
                     return (

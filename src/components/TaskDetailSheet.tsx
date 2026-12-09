@@ -862,6 +862,9 @@ export default function TaskDetailSheet({ task, actions = [], onClose, onMoved, 
               <div className="flex-1 p-0 flex items-stretch min-h-[44px] bg-white dark:bg-[#0d0e12]">
                 {true ? (
                   <div className="flex flex-wrap gap-1.5 w-full p-2.5 bg-gray-50/50 dark:bg-[#16181d]/50">
+                    {optionsLoaded && accounts.length === 0 && (
+                    <span className="text-[11px] font-sans text-amber-600">Belum ada brand untuk platform production ini. Tambahkan di Production Hub › Edit › Brand (production lokal) atau Account &amp; Team.</span>
+                  )}
                     {accounts.map((acc) => {
                       const isSelected = selectedAccountIds.includes(acc.id);
                       return (

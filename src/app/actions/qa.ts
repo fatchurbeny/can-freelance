@@ -1004,6 +1004,7 @@ export async function fetchTaskMetadataOptionsAction(productionUnitId?: string) 
           disabledFields: unit?.disabledFields ?? [],
           outputType: unit?.platform.outputType ?? 'canva_link',
           source: unit?.source ?? 'notion',
+          canSeeBrand,
         })
       ),
     };
