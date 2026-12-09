@@ -38,6 +38,10 @@ Dokumen ini hanya memuat **status aktif** dan keputusan yang masih berlaku, agar
 
 ## 📝 Sesi Terakhir
 
+### 2026-12-09 — Dropbox Link "Corporate Strategy Proposal" telat: cron sync efektif 30 mnt (Claude Code, `⚙️ [Backend]`, branch `fix/sync-cron-interval-drift`, PR #21)
+* Bukan bug PR #19: task (agent_element, "Final Art", path `/agent-element/Desember-2026/...`) masuk scope. File diunggah 16:46 WIB, sync terakhir 16:45 (selesai sebelum unggah).
+* Bug: `/api/sync/cron` menghitung jarak dari `finishedAt` (±10 dtk sesudah tick) → tick 15 mnt berikutnya selalu dilewati, sync tiap 30 mnt. Fix: `src/lib/sync-schedule.ts` (`startedAt` + toleransi 60 dtk) + tes. Perlu rilis. Trigger manual aman: tombol Sync (`triggerSyncAction`, incremental).
+
 ### 2026-12-09 — Rilis `main` (PR #19) ke VPS (Claude Code, `🛡️ [DevOps & Release]`)
 * `VPS_SSH_PORT=2222 npm run deploy:vps` dari `e1bc100` (tanpa perubahan skema, tanpa SQL). BUILD_ID `LmmDYhFY__Jw_o4QAWhN8` → `zfMbIrfVP2LJnncUVOyrP`; PM2 online, `/login` 200, `/production` 307.
 * Cek read-only: task "Seed Funding Pitch Deck (Seedline)" (agent-element, Siap Upload) mendapat Dropbox Link (`www.dropbox.com`) pada cron sync 16:15. Cron `/api/sync/cron` jalan **tiap 15 menit** (bukan 30).
