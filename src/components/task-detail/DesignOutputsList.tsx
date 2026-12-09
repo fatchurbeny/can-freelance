@@ -19,7 +19,7 @@ export default function DesignOutputsList({ taskId }: { taskId: string }) {
   return (
     <div className="border border-[#f0f0f0] font-sans dark:border-[#272a34]">
       <div className="border-b border-[#f0f0f0] bg-gray-50/50 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:border-[#272a34] dark:bg-[#16181d]/50 dark:text-gray-400">
-        Desain dari Deck/Doc
+        Hasil desain (Deck/Doc/AI)
       </div>
       <ul className="divide-y divide-[#f0f0f0] dark:divide-[#272a34]">
         {items.map((o) => (

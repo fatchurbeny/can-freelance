@@ -178,6 +178,19 @@ export default function SortableTaskLists({ tasks, selectedMonths, onCreateTask 
     setSelectedTask(task);
   };
 
+  // Tautan langsung `?task=<id>` (taskUrl webhook agent) → buka drawer task sekali saat dimuat
+  const deepLinkHandled = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandled.current) return;
+    const id = new URLSearchParams(window.location.search).get('task');
+    if (!id) { deepLinkHandled.current = true; return; }
+    const target = tasks.find((t) => t.id === id);
+    if (target) {
+      deepLinkHandled.current = true;
+      setSelectedTask(target);
+    }
+  }, [tasks]);
+
   useEffect(() => {
     if (selectedTask) {
       const freshTask = tasks.find((t) => t.id === selectedTask.id);

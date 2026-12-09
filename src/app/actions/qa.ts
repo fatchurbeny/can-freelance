@@ -5,12 +5,11 @@ import prisma from '@/lib/prisma';
 import { Prisma } from '../../../generated/prisma';
 import { revalidatePath } from 'next/cache';
 import { Client } from '@notionhq/client';
-import { decrypt } from '@/lib/encryption';
 import { validateTemplateLink } from '@/lib/validate-template-link';
 import { formatTaskMonthToDateString } from '@/lib/period-utils';
 import { orderBriefMarkdown } from '@/components/task-detail/brief-parser';
 import { markdownToNotionBlocks } from '@/lib/notion-body-blocks';
-import { isBodyPushBusy, pushBodyToNotion } from '@/lib/notion-body-push';
+import { isBodyPushBusy } from '@/lib/notion-body-push';
 import { runInBackground } from '@/lib/background-sync';
 import { attachUploadRequest } from '@/lib/dropbox-output';
 import { scanDropboxChecklists } from '@/lib/dropbox-checklist';
@@ -24,87 +23,11 @@ import {
 import { parseNotionBlocksToMarkdown } from '@/lib/sync-notion';
 import { DROPBOX_LINK_PROPERTY, UPLOAD_LINK_PROPERTY } from '@/lib/notion-field-types';
 import { APP_CREATED_PREFIX, isMissingNotionPage, isNotionLinked } from '@/lib/notion-link';
-
-async function getNotionClientAndDatabase(databaseIdOverride?: string | null) {
-  const activeConfig = await prisma.notionConfig.findFirst({
-    include: { databases: { where: { archived: false } } },
-  });
-  if (!activeConfig) return null;
-  const activeApiKey = decrypt(activeConfig.encryptedApiKey, activeConfig.iv);
-  if (!activeApiKey) return null;
-  const dbId = databaseIdOverride
-    || (activeConfig.databases[0]
-      ? decrypt(activeConfig.databases[0].encryptedDatabaseId, activeConfig.databases[0].iv)
-      : process.env.NOTION_DATABASE_ID || null);
-  return {
-    client: new Client({ auth: activeApiKey }),
-    databaseId: dbId,
-  };
-}
-
-async function getNotionClient() {
-  const res = await getNotionClientAndDatabase();
-  return res ? res.client : null;
-}
-
-function findNotionStatusOption(options: Array<{ id: string; name: string }>, targetKey: string) {
-  if (!options || !targetKey) return null;
-  const cleanTarget = targetKey.trim().toLowerCase();
-
-  // 1. Direct exact or ID match (case-insensitive)
-  const exact = options.find((opt) => opt.name.toLowerCase() === cleanTarget || opt.id === targetKey);
-  if (exact) return exact;
-
-  // 2. Normalized alphanumeric match (e.g. "in progress" vs "inprogress")
-  const normTarget = cleanTarget.replace(/[^a-z0-9]/g, '');
-  const normMatch = options.find((opt) => opt.name.toLowerCase().replace(/[^a-z0-9]/g, '') === normTarget);
-  if (normMatch) return normMatch;
-
-  // 3. Known alias rules
-  if (cleanTarget === 'qa' || cleanTarget.includes('q&a') || cleanTarget.includes('in qa') || cleanTarget.includes('quality assurance')) {
-    const qaMatch = options.find((opt) => opt.name.toLowerCase().includes('qa'));
-    if (qaMatch) return qaMatch;
-  }
-
-  if (cleanTarget.includes('aprov') || cleanTarget.includes('approv')) {
-    if (cleanTarget.includes('profile')) {
-      const profileMatch = options.find((opt) => opt.name.toLowerCase().includes('profile'));
-      if (profileMatch) return profileMatch;
-    } else {
-      const approvedMatch = options.find(
-        (opt) => (opt.name.toLowerCase().includes('aprov') || opt.name.toLowerCase().includes('approv')) && !opt.name.toLowerCase().includes('profile')
-      );
-      if (approvedMatch) return approvedMatch;
-    }
-  }
-
-  if (cleanTarget.includes('not start') || cleanTarget === 'todo' || cleanTarget === 'to do') {
-    const notStartedMatch = options.find((opt) => opt.name.toLowerCase().includes('not start'));
-    if (notStartedMatch) return notStartedMatch;
-  }
-
-  if (cleanTarget.includes('progress') || cleanTarget.includes('doing') || cleanTarget.includes('working')) {
-    const inProgMatch = options.find((opt) => opt.name.toLowerCase().includes('progress'));
-    if (inProgMatch) return inProgMatch;
-  }
-
-  if (cleanTarget.includes('review')) {
-    const reviewMatch = options.find((opt) => opt.name.toLowerCase().includes('review'));
-    if (reviewMatch) return reviewMatch;
-  }
-
-  if (cleanTarget.includes('draft')) {
-    const draftMatch = options.find((opt) => opt.name.toLowerCase().includes('draft'));
-    if (draftMatch) return draftMatch;
-  }
-
-  if (cleanTarget.includes('reject')) {
-    const rejectMatch = options.find((opt) => opt.name.toLowerCase().includes('reject'));
-    if (rejectMatch) return rejectMatch;
-  }
-
-  return null;
-}
+import {
+  applyTaskStatus, findNotionStatusOption, findPrismaDesignStatus, getNotionClient, getNotionClientAndDatabase,
+  getNotionPageStatusProperty, insertTaskComment, syncNotionPageBodyBlocks,
+} from '@/lib/task-mutations';
+import { actorFromUser, emitAgentEvent } from '@/lib/agent-webhook';
 
 async function getNotionDatabaseSchemaProperties(client: Client, databaseId: string): Promise<Record<string, any>> {
   try {
@@ -127,172 +50,13 @@ async function getNotionDatabaseSchemaProperties(client: Client, databaseId: str
   }
 }
 
-async function getNotionPageStatusProperty(notionClient: Client, page: any, propertyName = 'Design Status') {
-  try {
-    if (page.parent?.type === 'data_source_id') {
-      const dataSource: any = await notionClient.dataSources.retrieve({
-        data_source_id: page.parent.data_source_id,
-      });
-      return dataSource.properties?.[propertyName] || null;
-    }
-    if (page.parent?.type === 'database_id') {
-      const db: any = await notionClient.databases.retrieve({
-        database_id: page.parent.database_id,
-      });
-      if (db.properties?.[propertyName]) {
-        return db.properties[propertyName];
-      }
-      if (db.data_sources?.[0]?.id) {
-        const ds: any = await notionClient.dataSources.retrieve({
-          data_source_id: db.data_sources[0].id,
-        });
-        return ds.properties?.[propertyName] || null;
-      }
-    }
-  } catch (err) {
-    console.warn('Failed to retrieve Notion status property from schema:', err);
-  }
-  return null;
-}
-
-async function syncNotionPageBodyBlocks(client: Client, pageId: string, bodyText: string | null | undefined) {
-  if (bodyText === undefined) return;
-  // Serialised + coalesced per page (see notion-body-push.ts) — prevents duplicated bodies
-  await pushBodyToNotion(client, pageId, bodyText, markdownToNotionBlocks);
-}
-
-async function findPrismaDesignStatus(statusKey: string) {
-  // 1. Direct search (case-insensitive)
-  let status = await prisma.designStatus.findFirst({
-    where: {
-      OR: [
-        { notionKey: { equals: statusKey, mode: 'insensitive' } },
-        { displayName: { equals: statusKey, mode: 'insensitive' } },
-      ],
-    },
-  });
-  if (status) return status;
-
-  // 2. Alias mapping fallback
-  const clean = statusKey.toLowerCase();
-  if (clean.includes('qa') || clean.includes('q&a')) {
-    status = await prisma.designStatus.findFirst({
-      where: {
-        OR: [
-          { notionKey: { contains: 'QA', mode: 'insensitive' } },
-          { displayName: { contains: 'QA', mode: 'insensitive' } },
-        ],
-      },
-    });
-  } else if (clean.includes('aprov') || clean.includes('approv')) {
-    const isProfile = clean.includes('profile');
-    status = await prisma.designStatus.findFirst({
-      where: isProfile
-        ? { notionKey: { contains: 'Profile', mode: 'insensitive' } }
-        : {
-            AND: [
-              { notionKey: { contains: 'aprov', mode: 'insensitive' } },
-              { NOT: { notionKey: { contains: 'Profile', mode: 'insensitive' } } },
-            ],
-          },
-    });
-  } else if (clean.includes('progress')) {
-    status = await prisma.designStatus.findFirst({
-      where: { notionKey: { contains: 'Progress', mode: 'insensitive' } },
-    });
-  } else if (clean.includes('start')) {
-    status = await prisma.designStatus.findFirst({
-      where: { notionKey: { contains: 'Start', mode: 'insensitive' } },
-    });
-  } else if (clean.includes('review')) {
-    status = await prisma.designStatus.findFirst({
-      where: { notionKey: { contains: 'Review', mode: 'insensitive' } },
-    });
-  } else if (clean.includes('draft')) {
-    status = await prisma.designStatus.findFirst({
-      where: { notionKey: { contains: 'Draft', mode: 'insensitive' } },
-    });
-  } else if (clean.includes('reject')) {
-    status = await prisma.designStatus.findFirst({
-      where: { notionKey: { contains: 'Reject', mode: 'insensitive' } },
-    });
-  }
-  return status;
-}
-
 export async function updateTaskStatusAction(taskId: string, statusNotionKey: string) {
   try {
-    await assertCanEditTask(taskId);
-    const [status, task] = await Promise.all([
-      findPrismaDesignStatus(statusNotionKey),
-      prisma.task.findUnique({
-        where: { id: taskId },
-        include: {
-          designStatus: true,
-          doctype: { select: { qaChecklist: true } },
-          productionUnit: { select: { fieldMapping: true, platform: { select: { outputType: true } } } },
-        },
-      }),
-    ]);
-
+    const access = await assertCanEditTask(taskId);
+    const status = await findPrismaDesignStatus(statusNotionKey);
     if (!status) return { success: false, error: `Status "${statusNotionKey}" not found` };
-    if (!task) return { success: false, error: 'Task not found' };
-
-    // Checklist QA (production Dropbox): QA → In Review hanya bila semua item tercentang
-    const isDropbox = task.productionUnit.platform.outputType === 'dropbox_link';
-    const required = task.doctype?.qaChecklist ?? [];
-    const gateError = checklistGateError({ isDropbox, current: task.designStatus, target: status, bodyText: task.bodyText, required });
-    if (gateError) return { success: false, error: gateError };
-
-    // Task lama tanpa section: buat saat masuk QA
-    const checklistBody = isDropbox && isQaStatus(status) ? ensureChecklistSection(task.bodyText, required) : task.bodyText;
-    const bodyChanged = (checklistBody ?? null) !== (task.bodyText ?? null);
-
-    // 1. Immediately update local database for instant response
-    await prisma.task.update({
-      where: { id: taskId },
-      data: {
-        designStatusId: status.id,
-        lastEditedTime: new Date(),
-        ...(bodyChanged ? { bodyText: checklistBody } : {}),
-      },
-    });
-
-    // Masuk QA: periksa folder Dropbox sekarang (centang format yang sudah diunggah)
-    if (isDropbox && isQaStatus(status)) runInBackground('dropbox-checklist-scan', async () => { await scanDropboxChecklists([taskId]); });
-
-    // 2. Offload international Notion API network call to background
-    if (isNotionLinked(task.notionPageId)) {
-      runInBackground(`Update Notion Status for Task ${task.name || taskId}`, async () => {
-        const notionClient = await getNotionClient();
-        if (!notionClient) return;
-
-        const page = await notionClient.pages.retrieve({ page_id: task.notionPageId });
-        if (!('properties' in page)) return;
-
-        const statusKey = resolveWriteName(page.properties, 'designStatus', task.productionUnit.fieldMapping as FieldMapping);
-        if (!statusKey) return;
-        const statusProperty = await getNotionPageStatusProperty(notionClient, page, statusKey);
-        const statusOption = statusProperty?.type === 'status' && statusProperty.status?.options
-          ? findNotionStatusOption(statusProperty.status.options, status.notionKey || status.displayName || statusNotionKey)
-          : null;
-
-        const statusPayload = statusOption
-          ? { id: statusOption.id }
-          : { name: status.notionKey || status.displayName || statusNotionKey };
-
-        await notionClient.pages.update({
-          page_id: task.notionPageId,
-          properties: {
-            [statusKey]: {
-              status: statusPayload,
-            },
-          },
-        });
-
-        if (bodyChanged) await syncNotionPageBodyBlocks(notionClient, task.notionPageId, checklistBody);
-      });
-    }
+    const res = await applyTaskStatus(taskId, status, actorFromUser(access.realUser));
+    if (!res.success) return res;
 
     try {
       revalidatePath('/production', 'layout');
@@ -313,32 +77,11 @@ export async function addCommentAction(taskId: string, content: string) {
   const denied = await denyWrite('kanban.view');
   if (denied) return denied as never;
   try {
-    const task = await prisma.task.findUnique({ where: { id: taskId } });
+    const access = await getAccess();
+    const task = await prisma.task.findUnique({ where: { id: taskId }, select: { id: true, notionPageId: true } });
     if (!task) return { success: false, error: 'Task not found' };
 
-    await prisma.taskComment.create({
-      data: {
-        taskId,
-        content,
-      },
-    });
-
-    // Sync to Notion
-    try {
-      const notionClient = await getNotionClient();
-      if (notionClient && isNotionLinked(task.notionPageId)) {
-        await notionClient.comments.create({
-          parent: { page_id: task.notionPageId },
-          rich_text: [
-            {
-              text: { content }
-            }
-          ]
-        });
-      }
-    } catch (notionErr) {
-      console.error('Failed to sync comment to Notion:', notionErr);
-    }
+    await insertTaskComment(task, content, actorFromUser(access.realUser));
 
     revalidatePath('/production', 'layout');
     return { success: true };
@@ -516,7 +259,7 @@ function notionPageWarning(err: unknown): string {
 
 export async function createTaskAction(payload: CreateTaskPayload) {
   try {
-    await assertPermission('task.create', payload.productionUnitId);
+    const createAccess = await assertPermission('task.create', payload.productionUnitId);
     const name = payload.name.trim();
     if (!name) return { success: false, error: 'Task name is required' };
 
@@ -649,6 +392,9 @@ export async function createTaskAction(payload: CreateTaskPayload) {
 
     // Platform Dropbox: buat File Request di latar belakang (tidak menahan respons simpan)
     runInBackground('dropbox-upload-request', () => attachUploadRequest(task.id));
+
+    // Task baru langsung di-assign ke designer AI → webhook agent (dicek isAgent saat kirim)
+    if (payload.designerId) emitAgentEvent({ event: 'task.assigned', taskId: task.id, actor: actorFromUser(createAccess.realUser) });
 
     revalidatePath('/production', 'layout');
     return { success: true, taskId: task.id, notionWarning };
@@ -914,6 +660,20 @@ export async function updateTaskFieldsAction(taskId: string, payload: TaskUpdate
       where: { id: taskId },
       data: updateData,
     });
+
+    // Webhook designer AI (fire-and-forget; dicek isAgent + konfigurasi saat kirim)
+    const actor = actorFromUser(access.realUser);
+    if (payload.designerId !== undefined && payload.designerId && payload.designerId !== existingTask.designerId) {
+      emitAgentEvent({ event: 'task.assigned', taskId, actor });
+    }
+    if (targetStatus && targetStatus.id !== existingTask.designStatusId) {
+      emitAgentEvent({
+        event: 'task.status_changed',
+        taskId,
+        actor,
+        previousStatus: existingTask.designStatus?.displayName ?? existingTask.designStatus?.notionKey ?? null,
+      });
+    }
 
     // Dropdown ke QA: periksa folder Dropbox sekarang
     if (isDropboxTask && targetStatus && isQaStatus(targetStatus)) {

@@ -79,6 +79,8 @@ model Designer {
   bankAccount       String?             @map("bank_account")
   payrollStatuses   PayrollStatus[]
   isAgency          Boolean             @default(false) @map("is_agency")
+  /// Designer AI (bot luar, mis. "Dsgn-Element (AI)"): pemicu webhook agent + satu-satunya penerima tulis lewat /api/agent (docs/knowledge/agent-webhook.md).
+  isAgent           Boolean             @default(false) @map("is_agent")
   tasks             Task[]
   careerLogs        DesignerCareerLog[]
   bundleOrders      BundleOrder[]
@@ -262,11 +264,14 @@ model TaskCanvaLink {
 }
 
 model TaskComment {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  taskId    String   @map("task_id") @db.Uuid
-  content   String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskId        String   @map("task_id") @db.Uuid
+  content       String
+  /// Nama penulis (null = komentar lama/tanpa nama). Komentar dari /api/agent = nama designer AI.
+  authorName    String?  @map("author_name")
+  authorIsAgent Boolean  @default(false) @map("author_is_agent")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  task          Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@map("task_comments")
 }
@@ -438,6 +443,7 @@ model ProductionUnit {
   memberships        Membership[]
   fields             ProductionField[]
   assets             AssetProduction[]
+  agentWebhooks      AgentWebhook[]
 
   @@map("production_units")
 }
@@ -732,4 +738,28 @@ model AssetProduction {
   @@id([assetId, productionUnitId])
   @@index([productionUnitId])
   @@map("asset_productions")
+}
+
+/// Webhook keluar untuk designer AI (docs/knowledge/agent-webhook.md).
+/// productionUnitId null = default global; baris per production menimpa global untuk task production itu.
+model AgentWebhook {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productionUnitId  String?         @unique @map("production_unit_id") @db.Uuid
+  url               String
+  enabled           Boolean         @default(true)
+  /// "task.assigned" | "task.status_changed" | "task.comment_added"
+  events            String[]        @default([])
+  /// notionKey DesignStatus yang memicu task.status_changed; kosong = semua status.
+  triggerStatuses   String[]        @default([]) @map("trigger_statuses")
+  /// Secret HMAC (X-Agent-Signature), dienkripsi lib/encryption.ts; null = tanpa tanda tangan.
+  encryptedSecret   String?         @map("encrypted_secret")
+  secretIv          String?         @map("secret_iv")
+  lastDeliveryAt    DateTime?       @map("last_delivery_at") @db.Timestamptz(6)
+  lastDeliveryOk    Boolean?        @map("last_delivery_ok")
+  lastDeliveryError String?         @map("last_delivery_error")
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  productionUnit    ProductionUnit? @relation(fields: [productionUnitId], references: [id], onDelete: Cascade)
+
+  @@map("agent_webhooks")
 }

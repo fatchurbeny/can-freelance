@@ -78,6 +78,8 @@ interface Comment {
   id: string;
   content: string;
   createdAt: string;
+  authorName?: string | null;
+  authorIsAgent?: boolean;
 }
 
 interface OptionItem {

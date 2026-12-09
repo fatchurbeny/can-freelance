@@ -138,7 +138,9 @@ export default async function BillingStatementPage(props: {
 
   const bundleCurrent = await getBundleOrdersForPeriod(selectedMonth);
   const bundleQueue = await getBundleClosingQueue();
+  // Designer AI (isAgent) tidak dibayar → tidak ikut Billing Statement
   const designersData = await prisma.designer.findMany({
+    where: { isAgent: false },
     include: {
       tasks: {
         where: {
@@ -234,6 +236,7 @@ export default async function BillingStatementPage(props: {
   const previousMonth = selectedMonth !== 'Unknown' ? getPreviousMonth(selectedMonth) : null;
   const bundlePrev = previousMonth ? await getBundleOrdersForPeriod(previousMonth) : null;
   const prevDesignersData = previousMonth ? await prisma.designer.findMany({
+    where: { isAgent: false },
     include: {
       tasks: {
         where: {
