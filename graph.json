@@ -1,6 +1,6 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T05:55:52.906Z",
+  "generatedAt": "2026-12-09T07:00:52.176Z",
   "nodes": [
     {
       "id": "page:/account-team",
@@ -9,6 +9,14 @@
       "group": "App Router Pages",
       "filepath": "src/app/account-team/page.tsx",
       "details": "Next.js 16 App Router Page (/account-team)"
+    },
+    {
+      "id": "action:agent-webhook",
+      "label": "agent-webhook.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/actions/agent-webhook.ts",
+      "details": "Server Actions in src/app/actions/agent-webhook.ts"
     },
     {
       "id": "action:approval-payroll",
@@ -185,6 +193,46 @@
       "group": "Server Actions & Lib",
       "filepath": "src/app/actions/user-management.ts",
       "details": "Server Actions in src/app/actions/user-management.ts"
+    },
+    {
+      "id": "api:/agent/tasks/[taskId]/attachments",
+      "label": "API /api/agent/tasks/[taskId]/attachments",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/api/agent/tasks/[taskId]/attachments/route.ts",
+      "details": "Route Handler (/api/agent/tasks/[taskId]/attachments)"
+    },
+    {
+      "id": "api:/agent/tasks/[taskId]/comments",
+      "label": "API /api/agent/tasks/[taskId]/comments",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/api/agent/tasks/[taskId]/comments/route.ts",
+      "details": "Route Handler (/api/agent/tasks/[taskId]/comments)"
+    },
+    {
+      "id": "api:/agent/tasks/[taskId]",
+      "label": "API /api/agent/tasks/[taskId]",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/api/agent/tasks/[taskId]/route.ts",
+      "details": "Route Handler (/api/agent/tasks/[taskId])"
+    },
+    {
+      "id": "api:/agent/tasks/[taskId]/status",
+      "label": "API /api/agent/tasks/[taskId]/status",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/api/agent/tasks/[taskId]/status/route.ts",
+      "details": "Route Handler (/api/agent/tasks/[taskId]/status)"
+    },
+    {
+      "id": "api:/agent/tasks",
+      "label": "API /api/agent/tasks",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/app/api/agent/tasks/route.ts",
+      "details": "Route Handler (/api/agent/tasks)"
     },
     {
       "id": "api:/brief/[taskId]/outputs",
@@ -1171,6 +1219,14 @@
       "details": "React UI Component in src/components/MonthCalendarPicker.tsx"
     },
     {
+      "id": "component:AgentWebhookTab",
+      "label": "AgentWebhookTab",
+      "type": "component",
+      "group": "React Components",
+      "filepath": "src/components/notion-config/AgentWebhookTab.tsx",
+      "details": "React UI Component in src/components/notion-config/AgentWebhookTab.tsx"
+    },
+    {
       "id": "component:ExtensionTab",
       "label": "ExtensionTab",
       "type": "component",
@@ -1755,6 +1811,22 @@
       "details": "Server/shared library in src/lib/access.ts"
     },
     {
+      "id": "lib:agent-api",
+      "label": "agent-api.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/agent-api.ts",
+      "details": "Server/shared library in src/lib/agent-api.ts"
+    },
+    {
+      "id": "lib:agent-webhook",
+      "label": "agent-webhook.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/agent-webhook.ts",
+      "details": "Server/shared library in src/lib/agent-webhook.ts"
+    },
+    {
       "id": "lib:api-auth",
       "label": "api-auth.ts",
       "type": "action",
@@ -2195,6 +2267,14 @@
       "details": "Notion API Full & Incremental sync engine"
     },
     {
+      "id": "lib:task-mutations",
+      "label": "task-mutations.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/task-mutations.ts",
+      "details": "Server/shared library in src/lib/task-mutations.ts"
+    },
+    {
       "id": "lib:upload-storage",
       "label": "upload-storage.ts",
       "type": "action",
@@ -2539,6 +2619,14 @@
       "details": "Prisma model AssetProduction (table asset_productions)"
     },
     {
+      "id": "model:AgentWebhook",
+      "label": "AgentWebhook Model",
+      "type": "model",
+      "group": "Prisma DB Models",
+      "filepath": "prisma/schema.prisma",
+      "details": "Prisma model AgentWebhook (table agent_webhooks)"
+    },
+    {
       "id": "rule:qty-pages",
       "label": "QTY Pages Calculation",
       "type": "doc",
@@ -2789,6 +2877,54 @@
     {
       "source": "page:/account-team",
       "target": "model:Account",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:agent-webhook",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:agent-webhook",
+      "target": "lib:access",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:agent-webhook",
+      "target": "lib:encryption",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:agent-webhook",
+      "target": "lib:agent-webhook",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:agent-webhook",
+      "target": "model:ProductionUnit",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:agent-webhook",
+      "target": "model:DesignStatus",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:agent-webhook",
+      "target": "model:Designer",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:agent-webhook",
+      "target": "model:AgentWebhook",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },
@@ -3532,12 +3668,6 @@
     },
     {
       "source": "action:qa",
-      "target": "lib:encryption",
-      "relation": "invokes",
-      "confidence": "EXTRACTED"
-    },
-    {
-      "source": "action:qa",
       "target": "lib:validate-template-link",
       "relation": "invokes",
       "confidence": "EXTRACTED"
@@ -3628,14 +3758,14 @@
     },
     {
       "source": "action:qa",
-      "target": "model:NotionConfig",
-      "relation": "queries",
+      "target": "lib:task-mutations",
+      "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
       "source": "action:qa",
-      "target": "model:DesignStatus",
-      "relation": "queries",
+      "target": "lib:agent-webhook",
+      "relation": "invokes",
       "confidence": "EXTRACTED"
     },
     {
@@ -3659,6 +3789,12 @@
     {
       "source": "action:qa",
       "target": "model:Doctype",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "action:qa",
+      "target": "model:DesignStatus",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },
@@ -3833,6 +3969,144 @@
     {
       "source": "action:user-management",
       "target": "model:Membership",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/attachments",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/attachments",
+      "target": "lib:agent-api",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/attachments",
+      "target": "lib:upload-storage",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/attachments",
+      "target": "lib:public-origin",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/attachments",
+      "target": "model:TaskDesignOutput",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/attachments",
+      "target": "model:Task",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/comments",
+      "target": "lib:agent-api",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/comments",
+      "target": "lib:task-mutations",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]",
+      "target": "lib:agent-api",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]",
+      "target": "lib:brief-extract",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]",
+      "target": "lib:impro-sso",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]",
+      "target": "lib:agent-webhook",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]",
+      "target": "model:Task",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]",
+      "target": "model:DesignStatus",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/status",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/status",
+      "target": "lib:agent-api",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/status",
+      "target": "lib:task-mutations",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks/[taskId]/status",
+      "target": "model:DesignStatus",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks",
+      "target": "lib:agent-api",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks",
+      "target": "lib:agent-webhook",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/agent/tasks",
+      "target": "model:Task",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },
@@ -5919,6 +6193,18 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "component:AgentWebhookTab",
+      "target": "action:agent-webhook",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:AgentWebhookTab",
+      "target": "component:styles",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "component:ExtensionTab",
       "target": "component:styles",
       "relation": "renders",
@@ -6023,6 +6309,12 @@
     {
       "source": "component:NotionConfigClient",
       "target": "component:ExtensionTab",
+      "relation": "renders",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "component:NotionConfigClient",
+      "target": "component:AgentWebhookTab",
       "relation": "renders",
       "confidence": "EXTRACTED"
     },
@@ -6975,6 +7267,66 @@
       "confidence": "EXTRACTED"
     },
     {
+      "source": "lib:agent-api",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:agent-api",
+      "target": "lib:agent-webhook",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:agent-api",
+      "target": "model:Task",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:agent-webhook",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:agent-webhook",
+      "target": "lib:background-sync",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:agent-webhook",
+      "target": "lib:encryption",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:agent-webhook",
+      "target": "lib:public-origin",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:agent-webhook",
+      "target": "lib:permissions",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:agent-webhook",
+      "target": "model:AgentWebhook",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:agent-webhook",
+      "target": "model:Task",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
       "source": "lib:api-auth",
       "target": "lib:access",
       "relation": "invokes",
@@ -7733,6 +8085,90 @@
     {
       "source": "action:sync-notion",
       "target": "model:TaskAccount",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "lib:prisma",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "lib:encryption",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "lib:notion-body-blocks",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "lib:notion-body-push",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "lib:background-sync",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "lib:dropbox-checklist",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "lib:production-field-mapping",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "lib:checklist-qa",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "lib:notion-link",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "lib:agent-webhook",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "model:NotionConfig",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "model:DesignStatus",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "model:Task",
+      "relation": "queries",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:task-mutations",
+      "target": "model:TaskComment",
       "relation": "queries",
       "confidence": "EXTRACTED"
     },

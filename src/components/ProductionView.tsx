@@ -7,7 +7,7 @@ import SortableTaskLists from './SortableTaskLists';
 import ParameterIssueTable from './ParameterIssueTable';
 import EmailNotificationView from './EmailNotificationView';
 import CanvaInsightsTab from './canva-insights/CanvaInsightsTab';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import CreateTaskSlideModal from './CreateTaskSlideModal';
 
 interface Props {
@@ -36,7 +36,9 @@ export default function ProductionView({
   canSeeIssueTabs = true,
   canSeeInsights = false,
 }: Props) {
-  const [activeTab, setActiveTab] = useState<ProductionTab>(canSeeIssueTabs ? 'overview' : 'kanban');
+  // `?task=<id>` (tautan webhook agent) → langsung ke Kanban, SortableTaskLists membuka drawer task
+  const deepLinkTask = useSearchParams().has('task');
+  const [activeTab, setActiveTab] = useState<ProductionTab>(!canSeeIssueTabs || deepLinkTask ? 'kanban' : 'overview');
   const [createOpen, setCreateOpen] = useState(false);
   const router = useRouter();
 

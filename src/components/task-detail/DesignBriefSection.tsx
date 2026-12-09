@@ -16,6 +16,8 @@ interface Comment {
   id: string;
   content: string;
   createdAt: string;
+  authorName?: string | null;
+  authorIsAgent?: boolean;
 }
 
 interface Props {
@@ -244,6 +246,12 @@ export default function DesignBriefSection({
                   </button>
                   <p className="pr-6 text-xs leading-relaxed text-gray-800 dark:text-gray-200 whitespace-pre-wrap">{c.content}</p>
                   <div className="mt-1 flex items-center gap-1 text-[10px] text-gray-400">
+                    {c.authorName && (
+                      <span className="mr-1 font-bold text-gray-500 dark:text-gray-400">
+                        {c.authorName}
+                        {c.authorIsAgent && <span className="ml-1 rounded-full bg-[#615FFF]/10 px-1.5 py-0.5 text-[9px] text-[#615FFF]">AI</span>}
+                      </span>
+                    )}
                     <Clock className="w-3 h-3" />
                     {new Date(c.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </div>

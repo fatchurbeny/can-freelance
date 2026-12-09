@@ -92,3 +92,10 @@ Riwayat: **dihapus 2026-11-14** (keputusan pemilik): Asset Library, Asset Report
 
 * **`BundleContract`** (`bundle_contracts`): kontrak bundle dari trial yang lolos — `bundleId`, `designerId`, `trialOrderId` (unik), `price` (per periode), `contractStartDate`/`contractEndDate` (DATE), `notes`. **`BundleOrder.contractId`** = order periode kontrak (`orderType = 'Kontrak'`). Ringkasan untuk UI: `mapBundleContract` di `src/lib/queries.ts` (periods, usedPeriods, nextPeriod). Helper periode: `nextTaskMonth`, `taskMonthsInRange` (`period-utils.ts`).
 * **`Platform.contractEndDate`** (DATE): akhir kontrak platform (Rate Card → Kontrak).
+
+## Designer AI & Webhook Agent (2026-12-09)
+
+* `Designer.isAgent` (`designers.is_agent`): designer AI (seed "Dsgn-Element (AI)", `notion_key = agent:dsgn-element`). Tidak ikut Billing Statement.
+* `TaskComment.authorName` / `authorIsAgent`: penulis komentar (null untuk komentar lama).
+* `AgentWebhook` (`agent_webhooks`): URL webhook keluar, event, status pemicu, secret HMAC terenkripsi; `productionUnitId` null = global.
+* `TaskDesignOutput.source = "agent"`: lampiran dari bot. Detail: [`agent-webhook.md`](agent-webhook.md).
