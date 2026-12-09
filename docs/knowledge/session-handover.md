@@ -10,7 +10,7 @@ Dokumen ini hanya memuat **status aktif** dan keputusan yang masih berlaku, agar
 
 ## 📌 Status Aktif
 
-* **Branch**: `main` = **kode di VPS** (rilis 2026-12-03 13:0x, BUILD_ID `TAv3A0k4tFd5IvJDYKfz5`): merge PR #14 (Asset Library ringkas, `85adad3`) + PR #13 (extension Firefox/Side Panel 1.4.0 + favicon `landingpages-tools`, `0833736`) + fix `d0214be`. PR #6–#8 ditutup, #11 tercatat merged, PR #12 ditutup (tergantikan `021816e`, parser v2 per baris); PR #15 (webhook designer AI) merged; PR terbuka: production lokal (`feat/local-production`, 2026-12-09). **Selalu deploy dari `main`** · **Peran terakhir**: `⚙️ [Backend]` + `🎨 [Frontend]` (production lokal)
+* **Branch**: `main` = **kode di VPS** (rilis 2026-12-09 ±14:40, BUILD_ID `fX2DyzyB3UAy5qeTtcbgc`, `f93e763`): PR #16 (production lokal + kolom Kanban per production) + PR #15 (designer AI webhook + Agent API, dirilis lebih dulu 2026-12-09 ±14:05, BUILD_ID `vk8-GAuXBMgfK4TiKULrz`) di atas PR #14/#13 + `d0214be`. **Tidak ada PR terbuka**. Rollback: `.next/standalone.prev` = `vk8-…` (kode lama mengabaikan kolom/tabel baru). **Selalu deploy dari `main`** · **Peran terakhir**: `🛡️ [DevOps & Release]`
 * **Multi-Production**: Fase 1–8 sebagian besar selesai (Production Hub, platform per production, Dropbox File Request untuk Envato Elements, Bundle & Order Bundle, tarif per platform). Detail rencana: [`multi-production-plan.md`](multi-production-plan.md).
 * **User Role Fase 1**: login ID + **PIN 4 digit** (sejak 2026-11-16, belum di-commit/rilis; PIN 6 angka lama masih bisa masuk lewat tautan "PIN saya masih 6 angka" lalu wajib ganti, `src/lib/pin-rules.ts`), role berbasis permission, Membership per ProductionUnit, "Lihat sebagai", halaman `/user-role`, `/profile`. Spec: [`user-role-spec.md`](user-role-spec.md). `AUTH_MODE=session` aktif di `.env` lokal dan VPS Biznet GIO.
 * **Sidebar**: pindah ke `layout.tsx` (`AppSidebar`), grup dropdown gaya pohon. Pola baku: [`sidebar-dropdown-pattern.md`](sidebar-dropdown-pattern.md).
@@ -38,12 +38,15 @@ Dokumen ini hanya memuat **status aktif** dan keputusan yang masih berlaku, agar
 
 ## 📝 Sesi Terakhir
 
-### 2026-12-09 — Production lokal tanpa Notion + kolom Kanban per production (Claude Code, `⚙️ [Backend]` + `🔄 [API]` + `🎨 [Frontend]` + `🏛️ [Architecture]`)
-* Branch `feat/local-production` (PR ke `main`). Detail: [`local-production.md`](local-production.md). Entri PR #15 (webhook designer AI, sudah merged) + item tunggu lama dipindah ke `archive/session-handover-from-2026-10-17.md`.
-* Skema aditif: `production_units.source`, `design_statuses.{production_unit_id, agent_locked, sort_order}`, tabel `kanban_columns` (+ seed kolom default untuk production Notion). SQL: `prisma/sql/2026-12-09-local-production.sql`.
-* Keputusan (koordinator): `agent_locked` terpisah dari `counts_as_approved` (default = approved, jadi production Notion sama); preset AI: Review AD & Siap Upload dikunci bot, hanya Siap Upload approved, Brief tidak submitted. Izin CRUD status/kolom = `production.create`.
-* Diuji di Postgres sementara (port 55433, bukan DB bersama): SQL 2× + `migrate diff` kosong, wizard lokal, task lokal (`local_…`, tanpa panggilan Notion), Agent API (scope + 403 lock), webhook status pemicu lokal, CRUD status/kolom, kolom Notion (simpan/aksi tetap/reset), `tsc` + `next build`.
-* **Belum di produksi** (pemilik): backup → SQL webhook (bila belum) → SQL local-production via `psql` → deploy `main`.
+### 2026-12-09 — Rilis `main` (PR #15 + #16) ke VPS (Claude Code, `🛡️ [DevOps & Release]`)
+* PR #15 (±14:05, sesi lain): backup `…-20261209-140345-pre-agent-webhook.dump`, SQL webhook, `AGENT_API_KEY` dibuat di VPS (cadangan `.env.bak-pre-agent-key`).
+* **PR #16 (±14:40)**: backup `~/db-backups/can-freelance-20261209-143316-pre-local-production.dump` (88 MB, 40 tabel) → `psql -v ON_ERROR_STOP=1 -1`: SQL webhook (ulang, no-op) + `2026-12-09-local-production.sql` (3 production `notion`, 8 kolom Kanban masing-masing) → `VPS_SSH_PORT=2222 npm run deploy:vps` (BUILD_ID `vk8-GAuXBMgfK4TiKULrz` → `fX2DyzyB3UAy5qeTtcbgc`).
+* Cek: PM2 online (0 unstable restart), `/login` 200, `/production` 307 → `/login`, `/api/notion/databases` 401, `/api/agent/tasks` tanpa key 401 / dengan key 200, log error bersih. Board Notion dengan login **belum dicek di browser** (pemilik).
+* Gotcha: worktree tanpa `.env` → `next build` gagal di "Collecting page data" (PrismaClient tanpa `DATABASE_URL`); salin `.env` dari checkout utama dulu (dikecualikan dari tar).
+* **Menunggu pemilik**: buka board Notion (Lamongan, SC_Canva, SC_Elements) dengan login; berikan `AGENT_API_KEY` ke bot; isi URL webhook di Notion Config › Agent AI; uji production lokal (Alur designer AI).
+
+### 2026-12-09 — Production lokal tanpa Notion (PR #16)
+* Detail fitur & keputusan: [`local-production.md`](local-production.md); entri sesi lengkap dipindah ke `archive/session-handover-from-2026-10-17.md`.
 
 ---
 

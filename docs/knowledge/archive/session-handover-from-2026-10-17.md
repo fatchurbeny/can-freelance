@@ -284,3 +284,10 @@ Entri yang dipindah dari `session-handover.md`. Cari dengan `grep`; jangan dibac
 * Escape saat dropdown terbuka di drawer `/user-role` menutup seluruh drawer (isian hilang).
 * Sync `Dropbox Link` ke Notion (perlu file diunggah ke File Request). Dropbox VPS sehat (cek 2026-10-29: refresh token OK, scope termasuk `files.content.write` ada di lokal & VPS).
 * Impor katalog Notion "Canva Assets" belum dijalankan di VPS (VPS kini 142 aset).
+
+### 2026-12-09 — Production lokal tanpa Notion + kolom Kanban per production (Claude Code, `⚙️ [Backend]` + `🔄 [API]` + `🎨 [Frontend]` + `🏛️ [Architecture]`)
+* Branch `feat/local-production` (PR ke `main`). Detail: [`local-production.md`](local-production.md). Entri PR #15 (webhook designer AI, sudah merged) + item tunggu lama dipindah ke `archive/session-handover-from-2026-10-17.md`.
+* Skema aditif: `production_units.source`, `design_statuses.{production_unit_id, agent_locked, sort_order}`, tabel `kanban_columns` (+ seed kolom default untuk production Notion). SQL: `prisma/sql/2026-12-09-local-production.sql`.
+* Keputusan (koordinator): `agent_locked` terpisah dari `counts_as_approved` (default = approved, jadi production Notion sama); preset AI: Review AD & Siap Upload dikunci bot, hanya Siap Upload approved, Brief tidak submitted. Izin CRUD status/kolom = `production.create`.
+* Diuji di Postgres sementara (port 55433, bukan DB bersama): SQL 2× + `migrate diff` kosong, wizard lokal, task lokal (`local_…`, tanpa panggilan Notion), Agent API (scope + 403 lock), webhook status pemicu lokal, CRUD status/kolom, kolom Notion (simpan/aksi tetap/reset), `tsc` + `next build`.
+* PR #16 di-merge (`f93e763`), **dirilis ke VPS 2026-12-09** (lihat entri rilis di bawah).
