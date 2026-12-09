@@ -323,3 +323,9 @@ Entri yang dipindah dari `session-handover.md`. Cari dengan `grep`; jangan dibac
 * Backup `~/db-backups/can-freelance-20261209-151421-pre-brand-webhook-signing.dump` (87,6 MB, 41 tabel) → `psql -v ON_ERROR_STOP=1 -1`: `2026-12-09-agent-element-brand.sql` (UPDATE 1, `Templatejson` kini di platform `envato_element` = platform `agent-element`) + `2026-12-09-agent-webhook-signing-scheme.sql` (kolom `signing_scheme` default `portal`) → `VPS_SSH_PORT=2222 npm run deploy:vps` (BUILD_ID `fX2DyzyB3UAy5qeTtcbgc` → `LmmDYhFY__Jw_o4QAWhN8`).
 * Cek: PM2 online (0 unstable), `/login` 200, gerbang login OK, `/api/agent/tasks` tanpa key 401 / dengan key 200. Log error: hanya ping tes webhook 401 lama (sebelum rilis) + 1 "Failed to find Server Action" dari tab browser build lama (wajar).
 * **Menunggu pemilik**: di Notion Config › Agent AI pilih Tanda tangan **Standard Webhooks** dan ganti Secret (sekarang berisi URL webhook, akan ditolak saat disimpan) dengan `whsec_…` yang sama di Orca, lalu "Kirim tes"; cek dropdown Brand task `agent_element`; tetap: 2 platform Envato bernama mirip, `taskUrl` webhook memakai domain portal.
+### 2026-12-09 — Fix Dropbox Link tidak terisi untuk task approved (Claude Code, `⚙️ [Backend]`, branch `fix/dropbox-output-approved-tasks`)
+* Gejala: task "Seed Funding Pitch Deck (Seedline)" (agent_element, dibuat langsung di "Siap Upload") sudah berisi 3 zip di folder File Request, tapi Dropbox Link tetap "Menunggu file diunggah".
+* Sebab: `syncDropboxOutputs` + `scanDropboxChecklists` (jalan di akhir sync Notion cron, ±tiap 30 mnt) membuang task `countsAsApproved`; "Siap Upload" = approved. Fix: `src/lib/dropbox-scan-scope.ts` (approved tetap dipindai bila dibuat ≤60 hari), pakai `dropboxFolderPath` tersimpan. Tes: `npm test`. Sudah dirilis (lihat entri di atas).
+
+* Riwayat sesi sebelumnya (fix webhook 401, PR #17, rilis PR #15+#16): `archive/session-handover-from-2026-10-17.md`.
+

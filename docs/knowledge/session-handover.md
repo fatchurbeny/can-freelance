@@ -38,16 +38,14 @@ Dokumen ini hanya memuat **status aktif** dan keputusan yang masih berlaku, agar
 
 ## 📝 Sesi Terakhir
 
+### 2026-12-09 — Dropbox Link "Corporate Strategy Proposal" telat: cron sync efektif 30 mnt (Claude Code, `⚙️ [Backend]`, branch `fix/sync-cron-interval-drift`, PR #21)
+* Bukan bug PR #19: task (agent_element, "Final Art", path `/agent-element/Desember-2026/...`) masuk scope. File diunggah 16:46 WIB, sync terakhir 16:45 (selesai sebelum unggah).
+* Bug: `/api/sync/cron` menghitung jarak dari `finishedAt` (±10 dtk sesudah tick) → tick 15 mnt berikutnya selalu dilewati, sync tiap 30 mnt. Fix: `src/lib/sync-schedule.ts` (`startedAt` + toleransi 60 dtk) + tes. Perlu rilis. Trigger manual aman: tombol Sync (`triggerSyncAction`, incremental).
+
 ### 2026-12-09 — Rilis `main` (PR #19) ke VPS (Claude Code, `🛡️ [DevOps & Release]`)
 * `VPS_SSH_PORT=2222 npm run deploy:vps` dari `e1bc100` (tanpa perubahan skema, tanpa SQL). BUILD_ID `LmmDYhFY__Jw_o4QAWhN8` → `zfMbIrfVP2LJnncUVOyrP`; PM2 online, `/login` 200, `/production` 307.
-* Cek read-only: task "Seed Funding Pitch Deck (Seedline)" (agent-element, Siap Upload) mendapat Dropbox Link (`www.dropbox.com`) pada cron sync 16:15. Cron `/api/sync/cron` jalan **tiap 15 menit** (bukan 30).
+* Cek read-only: task "Seed Funding Pitch Deck (Seedline)" (agent-element, Siap Upload) mendapat Dropbox Link (`www.dropbox.com`) pada cron sync 16:15. Crontab memanggil tiap 15 menit, tapi sync efektif tiap 30 menit (lihat PR #21).
 * Rilis PR #17 + #18 (masih menunggu pemilik: Standard Webhooks + secret `whsec_…` di Notion Config › Agent AI) dipindah ke arsip.
-
-### 2026-12-09 — Fix Dropbox Link tidak terisi untuk task approved (Claude Code, `⚙️ [Backend]`, branch `fix/dropbox-output-approved-tasks`)
-* Gejala: task "Seed Funding Pitch Deck (Seedline)" (agent_element, dibuat langsung di "Siap Upload") sudah berisi 3 zip di folder File Request, tapi Dropbox Link tetap "Menunggu file diunggah".
-* Sebab: `syncDropboxOutputs` + `scanDropboxChecklists` (jalan di akhir sync Notion cron, ±tiap 30 mnt) membuang task `countsAsApproved`; "Siap Upload" = approved. Fix: `src/lib/dropbox-scan-scope.ts` (approved tetap dipindai bila dibuat ≤60 hari), pakai `dropboxFolderPath` tersimpan. Tes: `npm test`. Sudah dirilis (lihat entri di atas).
-
-* Riwayat sesi sebelumnya (fix webhook 401, PR #17, rilis PR #15+#16): `archive/session-handover-from-2026-10-17.md`.
 
 ---
 
