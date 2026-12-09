@@ -26,10 +26,14 @@ Pengaturan: **Notion Config › Agent AI** (izin `integration.manage`).
 ### Setup (pemilik)
 
 1. Pilih baris **Global** atau production.
-2. Tempel **URL webhook** dari penerima (mis. URL automation Orca `https://hooks.orca.dev/hooks/…`).
-3. Bila penerima memberi **signing secret** (Orca: kartu automation, pemeriksaan "standard signature"; formatnya `whsec_…`), tempel secret itu di kolom **Secret HMAC**. Jangan tempel URL di kolom ini (portal menolaknya sejak 2026-12-09). Bila penerima tidak memberi secret, biarkan kosong atau isi secret buatan sendiri (≥16 karakter) yang juga dipasang di bot.
+2. Tempel **URL webhook** dari penerima apa adanya (mis. URL automation Orca `https://hooks.orca.dev/hooks/…`). Path tambahan dan query string (key di URL) disimpan dan dikirim persis.
+3. Pilih cara penerima memeriksa panggilan:
+   - **Key di URL** (Orca: pengirim "tidak bisa menandatangani"): cukup URL; kosongkan **Secret / key**.
+   - **Standard Webhooks** (Orca: pengirim yang menandatangani, "standard signature"; secret diatur di kartu webhook › *Signing secret* › *Change…*): tempel **secret yang sama** di kolom **Secret / key** dan pilih **Tanda tangan › Standard Webhooks**. Secret boleh dengan atau tanpa prefix `whsec_` (tempelan berawalan `whsec_` otomatis memilih Standard Webhooks).
+   - **Portal (x-agent-signature)**: untuk bot sendiri yang memverifikasi header portal.
+   Jangan tempel URL di kolom secret (ditolak sejak 2026-12-09). Secret minimal 16 karakter.
 4. Pilih event & status pemicu, **Simpan**, lalu **Kirim tes** (event `ping`).
-5. Panel **Hasil tes** menampilkan status HTTP, **body respons penerima**, skema tanda tangan, dan langkah berikutnya. `401`/`403` tanpa secret = penerima butuh signing secret-nya ditempel; `401`/`403` dengan secret = secret tidak sama dengan di penerima. Kolom "Kiriman terakhir" (tooltip) menyimpan ringkasan yang sama, mis. `HTTP 401 · {"error":"unauthorized"}`.
+5. Panel **Hasil tes** menampilkan status HTTP, **body respons penerima**, skema tanda tangan, dan langkah berikutnya. `401`/`403` tanpa secret = penerima butuh secret/key; `401`/`403` dengan secret = mode salah atau secret beda dengan di penerima. Kolom "Kiriman terakhir" (tooltip) menyimpan ringkasan yang sama, mis. `HTTP 401 · {"error":"unauthorized"}`.
 
 | Event | Kapan |
 | :--- | :--- |
@@ -65,14 +69,14 @@ Payload (`POST`, `content-type: application/json`):
 
 Header: `x-agent-event`, `x-agent-delivery` (UUID, sama untuk semua percobaan), `x-agent-timestamp` (detik Unix), dan bila secret diisi:
 
-| Secret | Header tanda tangan |
+| Mode (`agent_webhooks.signing_scheme`) | Header tanda tangan |
 | :--- | :--- |
-| Diawali `whsec_` ([Standard Webhooks](https://www.standardwebhooks.com), dipakai Orca, Svix, dll.) | `webhook-id` (= `x-agent-delivery`), `webhook-timestamp` (= `x-agent-timestamp`), `webhook-signature: v1,<base64>` = HMAC-SHA256(kunci = base64-decode bagian setelah `whsec_`, `"<id>.<timestamp>.<raw body>"`), **plus** `x-agent-signature` di bawah. |
-| Lainnya | `x-agent-signature: sha256=<hex>` = HMAC-SHA256(secret, `"<timestamp>.<raw body>"`). |
+| `standard` ([Standard Webhooks](https://www.standardwebhooks.com), dipakai Orca, Svix, dll.) | `webhook-id` (= `x-agent-delivery`), `webhook-timestamp` (= `x-agent-timestamp`), `webhook-signature: v1,<base64>` = HMAC-SHA256(kunci, `"<id>.<timestamp>.<raw body>"`), **plus** `x-agent-signature` di bawah. Kunci: buang prefix `whsec_` bila ada; bila sisanya base64 kanonik → hasil decode; selain itu byte mentah UTF-8. |
+| `portal` (default) | `x-agent-signature: sha256=<hex>` = HMAC-SHA256(secret, `"<timestamp>.<raw body>"`). |
 
-Bot wajib menghitung dari **body mentah**, bukan JSON yang di-parse ulang, dan sebaiknya menolak timestamp > 5 menit. Penerima Standard Webhooks cukup memakai library resmi (`standardwebhooks` npm/pip: `new Webhook(secret).verify(body, headers)`). Secret `whsec_` yang bagian base64-nya rusak ditolak saat Simpan.
+Bot wajib menghitung dari **body mentah**, bukan JSON yang di-parse ulang, dan sebaiknya menolak timestamp > 5 menit. Penerima Standard Webhooks cukup memakai library resmi (`standardwebhooks` npm/pip: `new Webhook(secret).verify(body, headers)`). Kolom `signing_scheme` ditambah lewat `prisma/sql/2026-12-09-agent-webhook-signing-scheme.sql` (aditif, idempoten; jalankan sebelum deploy kode).
 
-**Insiden 2026-12-09**: Kirim tes ke automation Orca → `401 {"error":"unauthorized"}`. Penyebab: (1) webhook Orca memakai pemeriksaan "standard signature" (Standard Webhooks), sedangkan portal awalnya hanya mengirim `x-agent-signature`; (2) secret pertama kosong, lalu yang tersimpan ternyata **URL webhook itu sendiri** (tertempel/ter-autofill di kolom password). Perbaikan: header Standard Webhooks untuk secret `whsec_`, body respons penerima ditampilkan, secret berupa URL ditolak, autofill kolom secret dimatikan.
+**Insiden 2026-12-09**: Kirim tes ke automation Orca → `401 {"error":"unauthorized"}`. Penyebab: (1) webhook Orca memakai pemeriksaan "standard signature" (Standard Webhooks), sedangkan portal awalnya hanya mengirim `x-agent-signature`; (2) secret pertama kosong, lalu yang tersimpan ternyata **URL webhook itu sendiri** (tertempel/ter-autofill di kolom password). Perbaikan: mode tanda tangan Standard Webhooks, body respons penerima ditampilkan, secret berupa URL ditolak, autofill kolom secret dimatikan, URL disimpan persis seperti ditempel. Alternatif tanpa secret: pengirim "key di URL" di kartu Orca.
 
 `taskUrl` membuka tab Kanban production dengan drawer task terbuka (`?task=`).
 

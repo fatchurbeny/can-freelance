@@ -2,10 +2,10 @@
 
 import prisma from '@/lib/prisma';
 import { assertPermission } from '@/lib/access';
-import { decrypt, encrypt } from '@/lib/encryption';
+import { encrypt } from '@/lib/encryption';
 import {
-  AGENT_EVENTS, agentTaskApiUrl, deliverToConfig, isAgentEvent, isStandardWebhooksSecret, standardWebhooksKey, taskUrlFor, validateWebhookUrl,
-  type AgentEvent, type DeliveryResult,
+  AGENT_EVENTS, agentTaskApiUrl, deliverToConfig, isAgentEvent, isStandardWebhooksSecret, parseSigningMode, taskUrlFor, validateWebhookUrl,
+  type AgentEvent, type DeliveryResult, type SigningMode,
 } from '@/lib/agent-webhook';
 
 export interface AgentWebhookRow {
@@ -16,8 +16,8 @@ export interface AgentWebhookRow {
   events: AgentEvent[];
   triggerStatuses: string[];
   hasSecret: boolean;
-  /** Secret berformat Standard Webhooks (`whsec_…`) → header webhook-id/-timestamp/-signature ikut dikirim. */
-  standardSigning: boolean;
+  /** portal = x-agent-signature; standard = Standard Webhooks (webhook-id/-timestamp/-signature) + x-agent-signature. */
+  signingScheme: SigningMode;
   lastDeliveryAt: number | null;
   lastDeliveryOk: boolean | null;
   lastDeliveryError: string | null;
@@ -57,21 +57,12 @@ export async function getAgentWebhookSettingsAction(): Promise<AgentWebhookSetti
       events: w.events.filter(isAgentEvent),
       triggerStatuses: w.triggerStatuses,
       hasSecret: !!w.encryptedSecret,
-      standardSigning: isStandardSecretRow(w),
+      signingScheme: parseSigningMode(w.signingScheme),
       lastDeliveryAt: w.lastDeliveryAt ? w.lastDeliveryAt.getTime() : null,
       lastDeliveryOk: w.lastDeliveryOk,
       lastDeliveryError: w.lastDeliveryError,
     })),
   };
-}
-
-function isStandardSecretRow(w: { encryptedSecret: string | null; secretIv: string | null }): boolean {
-  if (!w.encryptedSecret || !w.secretIv) return false;
-  try {
-    return isStandardWebhooksSecret(decrypt(w.encryptedSecret, w.secretIv));
-  } catch {
-    return false;
-  }
 }
 
 export interface SaveAgentWebhookInput {
@@ -83,6 +74,8 @@ export interface SaveAgentWebhookInput {
   triggerStatuses: string[];
   /** undefined = secret tidak diubah, '' = hapus secret, string = ganti. */
   secret?: string;
+  /** Mode tanda tangan; secret baru berawalan `whsec_` selalu memakai `standard`. */
+  signingScheme?: string;
 }
 
 export async function saveAgentWebhookAction(input: SaveAgentWebhookInput): Promise<{ success: boolean; error?: string }> {
@@ -106,9 +99,6 @@ export async function saveAgentWebhookAction(input: SaveAgentWebhookInput): Prom
       if (secret && (/^https?:\/\//i.test(secret) || secret === url)) {
         return { success: false, error: 'Kolom secret berisi URL. Tempel signing secret dari penerima (mis. whsec_…), bukan URL webhook.' };
       }
-      if (secret && isStandardWebhooksSecret(secret) && !standardWebhooksKey(secret)) {
-        return { success: false, error: 'Secret whsec_ tidak valid: bagian setelah "whsec_" harus base64. Salin ulang dari penerima.' };
-      }
       if (secret) {
         const enc = encrypt(secret);
         secretData = { encryptedSecret: enc.encryptedData, secretIv: enc.iv };
@@ -117,7 +107,9 @@ export async function saveAgentWebhookAction(input: SaveAgentWebhookInput): Prom
       }
     }
 
-    const data = { url, enabled: !!input.enabled, events, triggerStatuses, ...(secretData ?? {}) };
+    const newSecret = input.secret?.trim();
+    const signingScheme: SigningMode = newSecret && isStandardWebhooksSecret(newSecret) ? 'standard' : parseSigningMode(input.signingScheme);
+    const data = { url, enabled: !!input.enabled, events, triggerStatuses, signingScheme, ...(secretData ?? {}) };
     const existing = input.productionUnitId
       ? await prisma.agentWebhook.findUnique({ where: { productionUnitId: input.productionUnitId } })
       : await prisma.agentWebhook.findFirst({ where: { productionUnitId: null } });

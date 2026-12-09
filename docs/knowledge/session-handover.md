@@ -40,8 +40,8 @@ Dokumen ini hanya memuat **status aktif** dan keputusan yang masih berlaku, agar
 
 ### 2026-12-09 — Fix "Kirim tes" webhook Orca 401 (Claude Code, `🔄 [API & Notion Integration]`)
 * Penyebab (cek read-only VPS): baris `agent_webhooks` production `agent-element` → `hooks.orca.dev` menjawab `401 {"error":"unauthorized"}`. Awalnya tanpa secret; lalu secret tersimpan = **URL webhook itu sendiri** (bukan `whsec_…`). Orca memeriksa Standard Webhooks, portal hanya mengirim `x-agent-signature`.
-* Branch `fix/agent-webhook-standard-signing`: header `webhook-id/-timestamp/-signature` untuk secret `whsec_`, body respons penerima disimpan + panel "Hasil tes", secret berupa URL ditolak, autofill dimatikan. Detail: `agent-webhook.md`. Tanpa perubahan skema/env.
-* **Menunggu**: merge + deploy; pemilik menempel signing secret `whsec_…` dari kartu automation Orca di Secret HMAC, Simpan, Kirim tes.
+* Branch `fix/agent-webhook-standard-signing`: pilihan **Tanda tangan** (Portal / Standard Webhooks; kunci dengan/tanpa `whsec_`), body respons penerima disimpan + panel "Hasil tes", secret berupa URL ditolak, autofill dimatikan, URL disimpan persis. Kolom baru `agent_webhooks.signing_scheme` → jalankan `prisma/sql/2026-12-09-agent-webhook-signing-scheme.sql` **sebelum** deploy. Tanpa env baru.
+* **Menunggu**: pemilik mencoba pengirim "key di URL" di Orca (tanpa perubahan portal); bila memilih Standard Webhooks: merge + SQL + deploy, lalu tempel secret yang sama di Orca dan Secret / key.
 
 ### 2026-12-09 — Rilis `main` (PR #15 + #16) ke VPS (`🛡️ [DevOps & Release]`)
 * BUILD_ID `fX2DyzyB3UAy5qeTtcbgc`; backup `…-20261209-143316-pre-local-production.dump`. Detail lengkap dipindah ke `archive/session-handover-from-2026-10-17.md`.

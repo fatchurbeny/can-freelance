@@ -787,6 +787,8 @@ model AgentWebhook {
   /// Secret HMAC (X-Agent-Signature), dienkripsi lib/encryption.ts; null = tanpa tanda tangan.
   encryptedSecret   String?         @map("encrypted_secret")
   secretIv          String?         @map("secret_iv")
+  /// "portal" = x-agent-signature (HMAC hex); "standard" = Standard Webhooks (webhook-signature) + x-agent-signature.
+  signingScheme     String          @default("portal") @map("signing_scheme")
   lastDeliveryAt    DateTime?       @map("last_delivery_at") @db.Timestamptz(6)
   lastDeliveryOk    Boolean?        @map("last_delivery_ok")
   lastDeliveryError String?         @map("last_delivery_error")

@@ -112,7 +112,7 @@ async function deliverAgentEvent(input: EmitInput): Promise<void> {
   await deliverToConfig(config, payload);
 }
 
-type WebhookRow = { id: string; url: string; encryptedSecret: string | null; secretIv: string | null };
+type WebhookRow = { id: string; url: string; encryptedSecret: string | null; secretIv: string | null; signingScheme: string };
 
 /** Kirim payload ke satu konfigurasi + catat hasil terakhir. Mengembalikan hasil (dipakai tombol "Kirim tes"). */
 export async function deliverToConfig(config: WebhookRow, payload: AgentWebhookPayload): Promise<DeliveryResult> {
@@ -124,7 +124,7 @@ export async function deliverToConfig(config: WebhookRow, payload: AgentWebhookP
       secret = null;
     }
   }
-  const result = await postWithRetry(config.url, payload, secret);
+  const result = await postWithRetry(config.url, payload, secret, parseSigningMode(config.signingScheme));
   if (!result.ok) {
     const detail = result.responseText ? ` · ${result.responseText.slice(0, 200)}` : '';
     console.error(`[agent-webhook] ${payload.event} task ${payload.taskId} gagal setelah ${result.attempts} percobaan: ${result.error}${detail}`);
@@ -151,7 +151,13 @@ export interface DeliveryResult {
   signing: SigningScheme;
 }
 
-export type SigningScheme = 'none' | 'hmac' | 'standard-webhooks';
+/** Skema yang benar-benar dipakai pada satu kiriman. */
+export type SigningScheme = 'none' | 'portal' | 'standard-webhooks';
+
+/** Mode tanda tangan per webhook (kolom `agent_webhooks.signing_scheme`). */
+export const SIGNING_MODES = ['portal', 'standard'] as const;
+export type SigningMode = (typeof SIGNING_MODES)[number];
+export const parseSigningMode = (v: unknown): SigningMode => (v === 'standard' ? 'standard' : 'portal');
 
 /** Ringkasan kegagalan untuk kolom "Kiriman terakhir": `HTTP 401 · {"error":"unauthorized"}`. */
 export function describeFailure(r: Pick<DeliveryResult, 'error' | 'responseText'>): string {
@@ -174,16 +180,21 @@ export function signBody(secret: string, timestamp: string, body: string): strin
   return createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
 }
 
-/** Secret Standard Webhooks (https://www.standardwebhooks.com): `whsec_<base64>`. */
+/** Prefix secret Standard Webhooks (https://www.standardwebhooks.com): `whsec_<base64>`. */
 export const STANDARD_WEBHOOKS_PREFIX = 'whsec_';
 export const isStandardWebhooksSecret = (secret: string) => secret.startsWith(STANDARD_WEBHOOKS_PREFIX);
 
-/** Kunci HMAC dari secret `whsec_…` (base64 setelah prefix). null = bukan base64 valid. */
-export function standardWebhooksKey(secret: string): Buffer | null {
-  const b64 = secret.slice(STANDARD_WEBHOOKS_PREFIX.length).trim();
-  if (!b64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return null;
-  const key = Buffer.from(b64, 'base64');
-  return key.length > 0 ? key : null;
+/**
+ * Kunci HMAC Standard Webhooks dari secret/webhook key yang ditempel:
+ * buang prefix `whsec_` bila ada, base64-decode bila bersih (dan kanonik), selain itu pakai byte mentah (UTF-8).
+ */
+export function standardWebhooksKey(secret: string): Buffer {
+  const raw = (isStandardWebhooksSecret(secret) ? secret.slice(STANDARD_WEBHOOKS_PREFIX.length) : secret).trim();
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(raw) && raw.length % 4 === 0) {
+    const decoded = Buffer.from(raw, 'base64');
+    if (decoded.length > 0 && decoded.toString('base64') === raw) return decoded;
+  }
+  return Buffer.from(raw, 'utf8');
 }
 
 /** Header `webhook-signature` Standard Webhooks: `v1,<base64 HMAC-SHA256 atas "<id>.<timestamp>.<body>">`. */
@@ -191,28 +202,29 @@ export function standardWebhooksSignature(key: Buffer, id: string, timestamp: st
   return `v1,${createHmac('sha256', key).update(`${id}.${timestamp}.${body}`).digest('base64')}`;
 }
 
-/** Header tanda tangan per percobaan. Standard Webhooks dikirim bersama x-agent-signature (bot lama tetap jalan). */
-export function signingHeaders(secret: string | null, deliveryId: string, timestamp: string, body: string): Record<string, string> {
+/**
+ * Header tanda tangan per percobaan.
+ * - portal: `x-agent-signature: sha256=<hex>`.
+ * - standard: `webhook-id` / `webhook-timestamp` / `webhook-signature`, plus x-agent-signature (bot lama tetap jalan).
+ */
+export function signingHeaders(secret: string | null, mode: SigningMode, deliveryId: string, timestamp: string, body: string): Record<string, string> {
   if (!secret) return {};
   const headers: Record<string, string> = { 'x-agent-signature': `sha256=${signBody(secret, timestamp, body)}` };
-  if (isStandardWebhooksSecret(secret)) {
-    const key = standardWebhooksKey(secret);
-    if (key) {
-      headers['webhook-id'] = deliveryId;
-      headers['webhook-timestamp'] = timestamp;
-      headers['webhook-signature'] = standardWebhooksSignature(key, deliveryId, timestamp, body);
-    }
+  if (mode === 'standard') {
+    headers['webhook-id'] = deliveryId;
+    headers['webhook-timestamp'] = timestamp;
+    headers['webhook-signature'] = standardWebhooksSignature(standardWebhooksKey(secret), deliveryId, timestamp, body);
   }
   return headers;
 }
 
-const signingSchemeFor = (secret: string | null): SigningScheme =>
-  !secret ? 'none' : isStandardWebhooksSecret(secret) && standardWebhooksKey(secret) ? 'standard-webhooks' : 'hmac';
+const signingSchemeFor = (secret: string | null, mode: SigningMode): SigningScheme =>
+  !secret ? 'none' : mode === 'standard' ? 'standard-webhooks' : 'portal';
 
-async function postWithRetry(url: string, payload: AgentWebhookPayload, secret: string | null): Promise<DeliveryResult> {
+async function postWithRetry(url: string, payload: AgentWebhookPayload, secret: string | null, mode: SigningMode): Promise<DeliveryResult> {
   const body = JSON.stringify(payload);
   const deliveryId = randomUUID();
-  const signing = signingSchemeFor(secret);
+  const signing = signingSchemeFor(secret, mode);
   let last: DeliveryResult = { ok: false, status: null, attempts: 0, error: null, responseText: null, signing };
 
   for (let attempt = 1; attempt <= RETRY_DELAYS_MS.length + 1; attempt++) {
@@ -224,7 +236,7 @@ async function postWithRetry(url: string, payload: AgentWebhookPayload, secret: 
       'x-agent-delivery': deliveryId,
       'x-agent-timestamp': timestamp,
     };
-    Object.assign(headers, signingHeaders(secret, deliveryId, timestamp, body));
+    Object.assign(headers, signingHeaders(secret, mode, deliveryId, timestamp, body));
     try {
       const res = await fetch(url, { method: 'POST', headers, body, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
       const responseText = await readResponseText(res);
@@ -251,13 +263,18 @@ function describeFetchError(err: unknown): string {
   return `${err.name}: ${err.message}${causeMsg}`;
 }
 
-/** URL webhook valid: http(s) absolut, tanpa kredensial. */
+/**
+ * URL webhook valid: http(s) absolut, tanpa kredensial. Mengembalikan teks yang ditempel apa adanya (hanya di-trim),
+ * agar path tambahan & query string (mis. key di URL) tersimpan persis seperti dari penerima.
+ */
 export function validateWebhookUrl(raw: string): string | null {
+  const trimmed = raw.trim();
   try {
-    const u = new URL(raw.trim());
+    const u = new URL(trimmed);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
     if (u.username || u.password) return null;
-    return u.toString();
+    if (/\s/.test(trimmed)) return null;
+    return trimmed;
   } catch {
     return null;
   }
