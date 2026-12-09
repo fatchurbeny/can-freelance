@@ -301,3 +301,20 @@ Entri yang dipindah dari `session-handover.md`. Cari dengan `grep`; jangan dibac
 * Cek: PM2 online (0 unstable restart), `/login` 200, `/production` 307 → `/login`, `/api/notion/databases` 401, `/api/agent/tasks` tanpa key 401 / dengan key 200, log error bersih. Board Notion dengan login **belum dicek di browser** (pemilik).
 * Gotcha: worktree tanpa `.env` → `next build` gagal di "Collecting page data" (PrismaClient tanpa `DATABASE_URL`); salin `.env` dari checkout utama dulu (dikecualikan dari tar).
 * **Menunggu pemilik**: buka board Notion (Lamongan, SC_Canva, SC_Elements) dengan login; berikan `AGENT_API_KEY` ke bot; isi URL webhook di Notion Config › Agent AI; uji production lokal (Alur designer AI).
+
+### Dipindah dari handover 2026-12-09 ±15:20
+
+#### 2026-12-09 — Fix "Kirim tes" webhook Orca 401 (Claude Code, `🔄 [API & Notion Integration]`)
+* Penyebab (cek read-only VPS): baris `agent_webhooks` production `agent-element` → `hooks.orca.dev` menjawab `401 {"error":"unauthorized"}`. Awalnya tanpa secret; lalu secret tersimpan = **URL webhook itu sendiri** (bukan `whsec_…`). Orca memeriksa Standard Webhooks, portal hanya mengirim `x-agent-signature`.
+* Branch `fix/agent-webhook-standard-signing`: pilihan **Tanda tangan** (Portal / Standard Webhooks; kunci dengan/tanpa `whsec_`), body respons penerima disimpan + panel "Hasil tes", secret berupa URL ditolak, autofill dimatikan, URL disimpan persis. Kolom baru `agent_webhooks.signing_scheme` → jalankan `prisma/sql/2026-12-09-agent-webhook-signing-scheme.sql` **sebelum** deploy. Tanpa env baru.
+* **Menunggu**: pemilik mencoba pengirim "key di URL" di Orca (tanpa perubahan portal); bila memilih Standard Webhooks: merge + SQL + deploy, lalu tempel secret yang sama di Orca dan Secret / key.
+
+#### 2026-12-09 — Brand production lokal tidak muncul di task (PR #17) (Claude Code, `🔄 [API & Notion Integration]` + `🎨 [Frontend & UI/UX]`)
+* Akar masalah: brand milik **platform**; `agent_element` di platform `envato_element`, `Templatejson` dibuat di platform mirip `Envato Elements` → dropdown kosong. Bukan Notion. Detail & UI baru: [`local-production.md`](local-production.md) › Brand.
+* Deploy: backup → `prisma/sql/2026-12-09-agent-element-brand.sql` (idempoten) → deploy `main`. Belum dijalankan.
+* Celah lain (belum dikerjakan): 2 platform Envato bernama mirip (gabungkan/ganti nama, `Envato Elements` belum berkontrak); `agent_webhooks` di VPS masih kosong (URL webhook belum diisi); `taskUrl` webhook memakai domain portal walau `APP_URL` lokal.
+
+#### 2026-12-09 — Rilis `main` (PR #15 + #16) ke VPS (`🛡️ [DevOps & Release]`)
+* BUILD_ID `fX2DyzyB3UAy5qeTtcbgc`; backup `…-20261209-143316-pre-local-production.dump`. Detail lengkap dipindah ke `archive/session-handover-from-2026-10-17.md`.
+* Gotcha: worktree tanpa `.env` → `next build` gagal di "Collecting page data"; salin `.env` atau set `DATABASE_URL`.
+* **Menunggu pemilik**: board Notion dengan login; `AGENT_API_KEY` ke bot; uji production lokal (Alur designer AI).
