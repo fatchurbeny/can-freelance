@@ -1,6 +1,6 @@
 {
   "version": "2.1.0",
-  "generatedAt": "2026-12-09T09:09:45.828Z",
+  "generatedAt": "2026-12-09T09:57:33.322Z",
   "nodes": [
     {
       "id": "page:/account-team",
@@ -1867,6 +1867,14 @@
       "details": "Server/shared library in src/lib/__tests__/dropbox-scan-scope.test.ts"
     },
     {
+      "id": "lib:__tests__/sync-schedule.test",
+      "label": "__tests__/sync-schedule.test.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/__tests__/sync-schedule.test.ts",
+      "details": "Server/shared library in src/lib/__tests__/sync-schedule.test.ts"
+    },
+    {
       "id": "lib:access",
       "label": "access.ts",
       "type": "action",
@@ -2361,6 +2369,14 @@
       "group": "Server Actions & Lib",
       "filepath": "src/lib/sync-notion.ts",
       "details": "Notion API Full & Incremental sync engine"
+    },
+    {
+      "id": "lib:sync-schedule",
+      "label": "sync-schedule.ts",
+      "type": "action",
+      "group": "Server Actions & Lib",
+      "filepath": "src/lib/sync-schedule.ts",
+      "details": "Server/shared library in src/lib/sync-schedule.ts"
     },
     {
       "id": "lib:task-mutations",
@@ -4631,6 +4647,12 @@
     {
       "source": "api:/sync/cron",
       "target": "action:sync-notion",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "api:/sync/cron",
+      "target": "lib:sync-schedule",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },
@@ -7595,6 +7617,12 @@
     {
       "source": "lib:__tests__/dropbox-scan-scope.test",
       "target": "lib:dropbox-scan-scope",
+      "relation": "invokes",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "lib:__tests__/sync-schedule.test",
+      "target": "lib:sync-schedule",
       "relation": "invokes",
       "confidence": "EXTRACTED"
     },

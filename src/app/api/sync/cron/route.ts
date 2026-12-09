@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { syncNotionData } from '@/lib/sync-notion';
+import { syncDueIn } from '@/lib/sync-schedule';
 
 // Maps syncInterval string values to milliseconds
 const INTERVAL_MS: Record<string, number> = {
@@ -89,30 +90,21 @@ export async function GET(request: Request) {
       });
     }
 
-    // 3. Find last successful (or any finished) sync
+    // 3. Find last finished sync (jarak dihitung dari waktu MULAI, lihat sync-schedule.ts)
     const lastLog = await prisma.syncLog.findFirst({
       where: { status: { in: ['success', 'failed'] } },
-      orderBy: { finishedAt: 'desc' },
+      orderBy: { startedAt: 'desc' },
     });
 
-    const now = Date.now();
-    const lastFinished = lastLog?.finishedAt ? new Date(lastLog.finishedAt).getTime() : 0;
-    const configUpdatedAt = config.updatedAt ? new Date(config.updatedAt).getTime() : 0;
-
-    // If autoSync schedule was recently updated or enabled, ensure referenceStartTime triggers a full countdown
-    const isConfigNewerThanLastSync = configUpdatedAt > lastFinished;
-    const isConfigUpdatedWithinInterval = (now - configUpdatedAt) < intervalMs;
-    
-    // Choose reference start time: if config was just updated/enabled, count down from configUpdatedAt
-    const referenceStartTime = (isConfigNewerThanLastSync || isConfigUpdatedWithinInterval)
-      ? configUpdatedAt
-      : Math.max(lastFinished, configUpdatedAt);
-
     const isVercelCron = request.headers.get('x-vercel-cron') === '1' || request.headers.get('user-agent')?.includes('vercel-cron');
-    const elapsed = now - referenceStartTime;
+    const msRemaining = syncDueIn({
+      now: Date.now(),
+      intervalMs,
+      lastStartedAt: lastLog?.startedAt ? new Date(lastLog.startedAt).getTime() : 0,
+      configUpdatedAt: config.updatedAt ? new Date(config.updatedAt).getTime() : 0,
+    });
 
-    if (!isVercelCron && elapsed < intervalMs) {
-      const msRemaining = intervalMs - elapsed;
+    if (!isVercelCron && msRemaining > 0) {
       const minutesRemaining = Math.ceil(msRemaining / 60000);
       return NextResponse.json({
         status: 'skipped',
