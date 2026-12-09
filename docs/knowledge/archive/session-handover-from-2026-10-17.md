@@ -318,3 +318,8 @@ Entri yang dipindah dari `session-handover.md`. Cari dengan `grep`; jangan dibac
 * BUILD_ID `fX2DyzyB3UAy5qeTtcbgc`; backup `…-20261209-143316-pre-local-production.dump`. Detail lengkap dipindah ke `archive/session-handover-from-2026-10-17.md`.
 * Gotcha: worktree tanpa `.env` → `next build` gagal di "Collecting page data"; salin `.env` atau set `DATABASE_URL`.
 * **Menunggu pemilik**: board Notion dengan login; `AGENT_API_KEY` ke bot; uji production lokal (Alur designer AI).
+
+### 2026-12-09 — Rilis `main` (PR #17 + #18) ke VPS (Claude Code, `🛡️ [DevOps & Release]`)
+* Backup `~/db-backups/can-freelance-20261209-151421-pre-brand-webhook-signing.dump` (87,6 MB, 41 tabel) → `psql -v ON_ERROR_STOP=1 -1`: `2026-12-09-agent-element-brand.sql` (UPDATE 1, `Templatejson` kini di platform `envato_element` = platform `agent-element`) + `2026-12-09-agent-webhook-signing-scheme.sql` (kolom `signing_scheme` default `portal`) → `VPS_SSH_PORT=2222 npm run deploy:vps` (BUILD_ID `fX2DyzyB3UAy5qeTtcbgc` → `LmmDYhFY__Jw_o4QAWhN8`).
+* Cek: PM2 online (0 unstable), `/login` 200, gerbang login OK, `/api/agent/tasks` tanpa key 401 / dengan key 200. Log error: hanya ping tes webhook 401 lama (sebelum rilis) + 1 "Failed to find Server Action" dari tab browser build lama (wajar).
+* **Menunggu pemilik**: di Notion Config › Agent AI pilih Tanda tangan **Standard Webhooks** dan ganti Secret (sekarang berisi URL webhook, akan ditolak saat disimpan) dengan `whsec_…` yang sama di Orca, lalu "Kirim tes"; cek dropdown Brand task `agent_element`; tetap: 2 platform Envato bernama mirip, `taskUrl` webhook memakai domain portal.
