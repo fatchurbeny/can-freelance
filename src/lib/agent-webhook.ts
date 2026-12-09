@@ -126,12 +126,13 @@ export async function deliverToConfig(config: WebhookRow, payload: AgentWebhookP
   }
   const result = await postWithRetry(config.url, payload, secret);
   if (!result.ok) {
-    console.error(`[agent-webhook] ${payload.event} task ${payload.taskId} gagal setelah ${result.attempts} percobaan: ${result.error}`);
+    const detail = result.responseText ? ` · ${result.responseText.slice(0, 200)}` : '';
+    console.error(`[agent-webhook] ${payload.event} task ${payload.taskId} gagal setelah ${result.attempts} percobaan: ${result.error}${detail}`);
   }
   try {
     await prisma.agentWebhook.update({
       where: { id: config.id },
-      data: { lastDeliveryAt: new Date(), lastDeliveryOk: result.ok, lastDeliveryError: result.ok ? null : result.error?.slice(0, 500) ?? null },
+      data: { lastDeliveryAt: new Date(), lastDeliveryOk: result.ok, lastDeliveryError: result.ok ? null : describeFailure(result).slice(0, 500) },
     });
   } catch (err) {
     console.error('[agent-webhook] gagal mencatat hasil:', err);
@@ -144,17 +145,75 @@ export interface DeliveryResult {
   status: number | null;
   attempts: number;
   error: string | null;
+  /** Potongan body respons penerima (≤500 karakter), agar alasan penolakan terlihat di UI. */
+  responseText: string | null;
+  /** Skema tanda tangan yang dipakai. */
+  signing: SigningScheme;
 }
 
-/** Tanda tangan HMAC-SHA256 hex atas `${timestamp}.${body}`. */
+export type SigningScheme = 'none' | 'hmac' | 'standard-webhooks';
+
+/** Ringkasan kegagalan untuk kolom "Kiriman terakhir": `HTTP 401 · {"error":"unauthorized"}`. */
+export function describeFailure(r: Pick<DeliveryResult, 'error' | 'responseText'>): string {
+  return [r.error ?? 'gagal', r.responseText].filter(Boolean).join(' · ');
+}
+
+const RESPONSE_TEXT_MAX = 500;
+
+async function readResponseText(res: Response): Promise<string | null> {
+  try {
+    const text = (await res.text()).replace(/\s+/g, ' ').trim();
+    return text ? text.slice(0, RESPONSE_TEXT_MAX) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Tanda tangan HMAC-SHA256 hex atas `${timestamp}.${body}` (skema x-agent-signature). */
 export function signBody(secret: string, timestamp: string, body: string): string {
   return createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
 }
 
+/** Secret Standard Webhooks (https://www.standardwebhooks.com): `whsec_<base64>`. */
+export const STANDARD_WEBHOOKS_PREFIX = 'whsec_';
+export const isStandardWebhooksSecret = (secret: string) => secret.startsWith(STANDARD_WEBHOOKS_PREFIX);
+
+/** Kunci HMAC dari secret `whsec_…` (base64 setelah prefix). null = bukan base64 valid. */
+export function standardWebhooksKey(secret: string): Buffer | null {
+  const b64 = secret.slice(STANDARD_WEBHOOKS_PREFIX.length).trim();
+  if (!b64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return null;
+  const key = Buffer.from(b64, 'base64');
+  return key.length > 0 ? key : null;
+}
+
+/** Header `webhook-signature` Standard Webhooks: `v1,<base64 HMAC-SHA256 atas "<id>.<timestamp>.<body>">`. */
+export function standardWebhooksSignature(key: Buffer, id: string, timestamp: string, body: string): string {
+  return `v1,${createHmac('sha256', key).update(`${id}.${timestamp}.${body}`).digest('base64')}`;
+}
+
+/** Header tanda tangan per percobaan. Standard Webhooks dikirim bersama x-agent-signature (bot lama tetap jalan). */
+export function signingHeaders(secret: string | null, deliveryId: string, timestamp: string, body: string): Record<string, string> {
+  if (!secret) return {};
+  const headers: Record<string, string> = { 'x-agent-signature': `sha256=${signBody(secret, timestamp, body)}` };
+  if (isStandardWebhooksSecret(secret)) {
+    const key = standardWebhooksKey(secret);
+    if (key) {
+      headers['webhook-id'] = deliveryId;
+      headers['webhook-timestamp'] = timestamp;
+      headers['webhook-signature'] = standardWebhooksSignature(key, deliveryId, timestamp, body);
+    }
+  }
+  return headers;
+}
+
+const signingSchemeFor = (secret: string | null): SigningScheme =>
+  !secret ? 'none' : isStandardWebhooksSecret(secret) && standardWebhooksKey(secret) ? 'standard-webhooks' : 'hmac';
+
 async function postWithRetry(url: string, payload: AgentWebhookPayload, secret: string | null): Promise<DeliveryResult> {
   const body = JSON.stringify(payload);
   const deliveryId = randomUUID();
-  let last: DeliveryResult = { ok: false, status: null, attempts: 0, error: null };
+  const signing = signingSchemeFor(secret);
+  let last: DeliveryResult = { ok: false, status: null, attempts: 0, error: null, responseText: null, signing };
 
   for (let attempt = 1; attempt <= RETRY_DELAYS_MS.length + 1; attempt++) {
     const timestamp = String(Math.floor(Date.now() / 1000));
@@ -165,20 +224,31 @@ async function postWithRetry(url: string, payload: AgentWebhookPayload, secret: 
       'x-agent-delivery': deliveryId,
       'x-agent-timestamp': timestamp,
     };
-    if (secret) headers['x-agent-signature'] = `sha256=${signBody(secret, timestamp, body)}`;
+    Object.assign(headers, signingHeaders(secret, deliveryId, timestamp, body));
     try {
       const res = await fetch(url, { method: 'POST', headers, body, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
-      if (res.ok) return { ok: true, status: res.status, attempts: attempt, error: null };
-      last = { ok: false, status: res.status, attempts: attempt, error: `HTTP ${res.status}` };
+      const responseText = await readResponseText(res);
+      if (res.ok) return { ok: true, status: res.status, attempts: attempt, error: null, responseText, signing };
+      const redirect = res.status >= 300 && res.status < 400 ? ` (redirect ke ${res.headers.get('location') ?? '?'}, tidak diikuti)` : '';
+      last = { ok: false, status: res.status, attempts: attempt, error: `HTTP ${res.status}${redirect}`, responseText, signing };
       // 4xx selain 408/429 = salah konfigurasi penerima → tidak diulang
       if (res.status < 500 && res.status !== 408 && res.status !== 429) return last;
     } catch (err) {
-      last = { ok: false, status: null, attempts: attempt, error: err instanceof Error ? `${err.name}: ${err.message}` : String(err) };
+      last = { ok: false, status: null, attempts: attempt, error: describeFetchError(err), responseText: null, signing };
     }
     const delay = RETRY_DELAYS_MS[attempt - 1];
     if (delay) await new Promise((r) => setTimeout(r, delay));
   }
   return last;
+}
+
+/** Pesan error jaringan yang bisa dibaca (fetch Node membungkus penyebab asli di `cause`). */
+function describeFetchError(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  if (err.name === 'TimeoutError') return `Timeout ${TIMEOUT_MS / 1000} dtk`;
+  const cause = (err as { cause?: unknown }).cause;
+  const causeMsg = cause instanceof Error ? ` (${(cause as { code?: string }).code ?? cause.name}: ${cause.message})` : '';
+  return `${err.name}: ${err.message}${causeMsg}`;
 }
 
 /** URL webhook valid: http(s) absolut, tanpa kredensial. */

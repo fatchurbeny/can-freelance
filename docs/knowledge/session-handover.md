@@ -38,12 +38,15 @@ Dokumen ini hanya memuat **status aktif** dan keputusan yang masih berlaku, agar
 
 ## 📝 Sesi Terakhir
 
-### 2026-12-09 — Rilis `main` (PR #15 + #16) ke VPS (Claude Code, `🛡️ [DevOps & Release]`)
-* PR #15 (±14:05, sesi lain): backup `…-20261209-140345-pre-agent-webhook.dump`, SQL webhook, `AGENT_API_KEY` dibuat di VPS (cadangan `.env.bak-pre-agent-key`).
-* **PR #16 (±14:40)**: backup `~/db-backups/can-freelance-20261209-143316-pre-local-production.dump` (88 MB, 40 tabel) → `psql -v ON_ERROR_STOP=1 -1`: SQL webhook (ulang, no-op) + `2026-12-09-local-production.sql` (3 production `notion`, 8 kolom Kanban masing-masing) → `VPS_SSH_PORT=2222 npm run deploy:vps` (BUILD_ID `vk8-GAuXBMgfK4TiKULrz` → `fX2DyzyB3UAy5qeTtcbgc`).
-* Cek: PM2 online (0 unstable restart), `/login` 200, `/production` 307 → `/login`, `/api/notion/databases` 401, `/api/agent/tasks` tanpa key 401 / dengan key 200, log error bersih. Board Notion dengan login **belum dicek di browser** (pemilik).
-* Gotcha: worktree tanpa `.env` → `next build` gagal di "Collecting page data" (PrismaClient tanpa `DATABASE_URL`); salin `.env` dari checkout utama dulu (dikecualikan dari tar).
-* **Menunggu pemilik**: buka board Notion (Lamongan, SC_Canva, SC_Elements) dengan login; berikan `AGENT_API_KEY` ke bot; isi URL webhook di Notion Config › Agent AI; uji production lokal (Alur designer AI).
+### 2026-12-09 — Fix "Kirim tes" webhook Orca 401 (Claude Code, `🔄 [API & Notion Integration]`)
+* Penyebab (cek read-only VPS): baris `agent_webhooks` production `agent-element` → `hooks.orca.dev` menjawab `401 {"error":"unauthorized"}`. Awalnya tanpa secret; lalu secret tersimpan = **URL webhook itu sendiri** (bukan `whsec_…`). Orca memeriksa Standard Webhooks, portal hanya mengirim `x-agent-signature`.
+* Branch `fix/agent-webhook-standard-signing`: header `webhook-id/-timestamp/-signature` untuk secret `whsec_`, body respons penerima disimpan + panel "Hasil tes", secret berupa URL ditolak, autofill dimatikan. Detail: `agent-webhook.md`. Tanpa perubahan skema/env.
+* **Menunggu**: merge + deploy; pemilik menempel signing secret `whsec_…` dari kartu automation Orca di Secret HMAC, Simpan, Kirim tes.
+
+### 2026-12-09 — Rilis `main` (PR #15 + #16) ke VPS (`🛡️ [DevOps & Release]`)
+* BUILD_ID `fX2DyzyB3UAy5qeTtcbgc`; backup `…-20261209-143316-pre-local-production.dump`. Detail lengkap dipindah ke `archive/session-handover-from-2026-10-17.md`.
+* Gotcha: worktree tanpa `.env` → `next build` gagal di "Collecting page data"; salin `.env` atau set `DATABASE_URL`.
+* **Menunggu pemilik**: board Notion dengan login; `AGENT_API_KEY` ke bot; uji production lokal (Alur designer AI).
 
 ### 2026-12-09 — Production lokal tanpa Notion (PR #16)
 * Detail fitur & keputusan: [`local-production.md`](local-production.md); entri sesi lengkap dipindah ke `archive/session-handover-from-2026-10-17.md`.

@@ -2,9 +2,9 @@
 
 import prisma from '@/lib/prisma';
 import { assertPermission } from '@/lib/access';
-import { encrypt } from '@/lib/encryption';
+import { decrypt, encrypt } from '@/lib/encryption';
 import {
-  AGENT_EVENTS, agentTaskApiUrl, deliverToConfig, isAgentEvent, taskUrlFor, validateWebhookUrl,
+  AGENT_EVENTS, agentTaskApiUrl, deliverToConfig, isAgentEvent, isStandardWebhooksSecret, standardWebhooksKey, taskUrlFor, validateWebhookUrl,
   type AgentEvent, type DeliveryResult,
 } from '@/lib/agent-webhook';
 
@@ -16,6 +16,8 @@ export interface AgentWebhookRow {
   events: AgentEvent[];
   triggerStatuses: string[];
   hasSecret: boolean;
+  /** Secret berformat Standard Webhooks (`whsec_…`) → header webhook-id/-timestamp/-signature ikut dikirim. */
+  standardSigning: boolean;
   lastDeliveryAt: number | null;
   lastDeliveryOk: boolean | null;
   lastDeliveryError: string | null;
@@ -55,11 +57,21 @@ export async function getAgentWebhookSettingsAction(): Promise<AgentWebhookSetti
       events: w.events.filter(isAgentEvent),
       triggerStatuses: w.triggerStatuses,
       hasSecret: !!w.encryptedSecret,
+      standardSigning: isStandardSecretRow(w),
       lastDeliveryAt: w.lastDeliveryAt ? w.lastDeliveryAt.getTime() : null,
       lastDeliveryOk: w.lastDeliveryOk,
       lastDeliveryError: w.lastDeliveryError,
     })),
   };
+}
+
+function isStandardSecretRow(w: { encryptedSecret: string | null; secretIv: string | null }): boolean {
+  if (!w.encryptedSecret || !w.secretIv) return false;
+  try {
+    return isStandardWebhooksSecret(decrypt(w.encryptedSecret, w.secretIv));
+  } catch {
+    return false;
+  }
 }
 
 export interface SaveAgentWebhookInput {
@@ -90,6 +102,13 @@ export async function saveAgentWebhookAction(input: SaveAgentWebhookInput): Prom
     if (input.secret !== undefined) {
       const secret = input.secret.trim();
       if (secret && secret.length < 16) return { success: false, error: 'Secret minimal 16 karakter.' };
+      // Kasus produksi 2026-12-09: URL webhook tertempel/ter-autofill di kolom secret → penerima menolak (401).
+      if (secret && (/^https?:\/\//i.test(secret) || secret === url)) {
+        return { success: false, error: 'Kolom secret berisi URL. Tempel signing secret dari penerima (mis. whsec_…), bukan URL webhook.' };
+      }
+      if (secret && isStandardWebhooksSecret(secret) && !standardWebhooksKey(secret)) {
+        return { success: false, error: 'Secret whsec_ tidak valid: bagian setelah "whsec_" harus base64. Salin ulang dari penerima.' };
+      }
       if (secret) {
         const enc = encrypt(secret);
         secretData = { encryptedSecret: enc.encryptedData, secretIv: enc.iv };

@@ -7,6 +7,7 @@ import {
   deleteAgentWebhookAction, getAgentWebhookSettingsAction, saveAgentWebhookAction, testAgentWebhookAction,
   type AgentWebhookRow, type AgentWebhookSettings,
 } from '@/app/actions/agent-webhook';
+import type { DeliveryResult } from '@/lib/agent-webhook';
 import {
   BTN, BTN_DANGER, BTN_PRIMARY, DOT, KV_GRID, KV_LABEL, KV_ROW, KV_VALUE, PANEL_HEAD, PANEL_NOTE, PANEL_TITLE,
   SECTION_GAP, TABLE, TD, TH, THEAD_ROW, TROW,
@@ -51,6 +52,8 @@ export default function AgentWebhookTab() {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [showSecret, setShowSecret] = useState(false);
   const [busy, setBusy] = useState<'save' | 'test' | 'delete' | null>(null);
+  /** Hasil "Kirim tes" terakhir untuk scope aktif: status HTTP + body respons penerima. */
+  const [testResult, setTestResult] = useState<(DeliveryResult & { at: number }) | null>(null);
   const [origin, setOrigin] = useState('');
   useEffect(() => setOrigin(window.location.origin), []);
 
@@ -77,6 +80,7 @@ export default function AgentWebhookTab() {
       : emptyDraft());
     setShowSecret(false);
   }, [scope, rowFor]);
+  useEffect(() => setTestResult(null), [scope]);
 
   const scopes = useMemo(
     () => [{ id: GLOBAL, name: 'Global (semua production)', slug: null as string | null }, ...(data?.productions ?? []).map((p) => ({ id: p.id, name: p.name, slug: p.slug }))],
@@ -124,6 +128,7 @@ export default function AgentWebhookTab() {
     try {
       const res = await testAgentWebhookAction(current.id);
       if (!res.success || !res.result) { toast.error(res.error || 'Gagal mengirim tes.'); return; }
+      setTestResult({ ...res.result, at: Date.now() });
       if (res.result.ok) toast.success(`Tes terkirim (HTTP ${res.result.status})`);
       else toast.error(`Tes gagal: ${res.result.error ?? 'tanpa respons'} (${res.result.attempts}x)`);
       await load();
@@ -257,11 +262,57 @@ export default function AgentWebhookTab() {
           </button>
         </div>
       </div>
+      {testResult && (
+        <dl className={KV_GRID} aria-live="polite">
+          <div className={KV_ROW}>
+            <dt className={KV_LABEL}>Hasil tes</dt>
+            <dd className={`${KV_VALUE} ${testResult.ok ? '' : 'text-rose-600 dark:text-rose-300'}`}>
+              <span className="flex items-center gap-2">
+                <span aria-hidden className={`${DOT} ${testResult.ok ? 'bg-[#00a67d]' : 'bg-rose-500'}`} />
+                {testResult.status ? `HTTP ${testResult.status}` : 'Tanpa respons'}
+                {!testResult.ok && testResult.error && testResult.error !== `HTTP ${testResult.status}` ? ` · ${testResult.error}` : ''}
+                <span className="font-normal text-gray-500 dark:text-gray-400">· {testResult.attempts}x · {fmtTime(testResult.at)}</span>
+              </span>
+            </dd>
+          </div>
+          <div className={KV_ROW}>
+            <dt className={KV_LABEL}>Tanda tangan</dt>
+            <dd className={`${KV_VALUE} font-normal text-gray-600 dark:text-gray-300`}>
+              {testResult.signing === 'standard-webhooks'
+                ? 'Standard Webhooks + x-agent-signature'
+                : testResult.signing === 'hmac'
+                  ? 'x-agent-signature (HMAC hex)'
+                  : 'Tanpa tanda tangan (secret kosong)'}
+            </dd>
+          </div>
+          <div className={KV_ROW}>
+            <dt className={KV_LABEL}>Respons penerima</dt>
+            <dd className={`${KV_VALUE} font-normal`}>
+              {testResult.responseText
+                ? <code className="block whitespace-pre-wrap break-all font-mono text-[11px] text-gray-700 dark:text-gray-300">{testResult.responseText}</code>
+                : <span className="text-gray-400">(body kosong)</span>}
+            </dd>
+          </div>
+          <div className={KV_ROW}>
+            <dt className={KV_LABEL}>Langkah</dt>
+            <dd className={`${KV_VALUE} font-normal ${testResult.ok ? 'text-gray-600 dark:text-gray-300' : 'text-rose-600 dark:text-rose-300'}`}>
+              {testResult.ok
+                ? 'Penerima menerima tes.'
+                : testResult.status === 401 || testResult.status === 403
+                  ? testResult.signing === 'none'
+                    ? 'Penerima menolak panggilan tanpa tanda tangan. Salin signing secret dari penerima (mis. whsec_…) ke kolom Secret HMAC, Simpan, lalu Kirim tes lagi.'
+                    : 'Penerima menolak tanda tangan. Pastikan Secret HMAC sama persis dengan signing secret di penerima (whsec_…), bukan URL webhook.'
+                  : 'Cek URL webhook dan respons penerima.'}
+            </dd>
+          </div>
+        </dl>
+      )}
       <div className={KV_GRID}>
         <div className={KV_ROW}>
           <label htmlFor="aw-url" className={KV_LABEL}>URL webhook</label>
           <input
             id="aw-url"
+            autoComplete="off"
             value={draft.url}
             onChange={(e) => setDraft((d) => ({ ...d, url: e.target.value }))}
             placeholder="https://bot.example.com/hooks/portal"
@@ -290,10 +341,12 @@ export default function AgentWebhookTab() {
             <input
               id="aw-secret"
               type={showSecret ? 'text' : 'password'}
+              autoComplete="new-password"
+              spellCheck={false}
               value={draft.secret}
               disabled={draft.clearSecret}
               onChange={(e) => setDraft((d) => ({ ...d, secret: e.target.value }))}
-              placeholder={current?.hasSecret ? 'Tersimpan · isi untuk mengganti' : 'Opsional, min. 16 karakter'}
+              placeholder={current?.hasSecret ? `Tersimpan${current.standardSigning ? ' (whsec_ · Standard Webhooks)' : ''} · isi untuk mengganti` : 'Opsional · tempel secret dari penerima (mis. whsec_…)'}
               className="min-h-11 w-full rounded-none border-0 bg-gray-50/50 pl-5 pr-11 font-mono text-xs text-gray-900 outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-[#ff5e1f] disabled:opacity-50 dark:bg-[#16181d]/50 dark:text-white dark:focus:bg-[#16181d]"
             />
             <button type="button" onClick={() => setShowSecret((v) => !v)} aria-label={showSecret ? 'Sembunyikan secret' : 'Tampilkan secret'} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 cursor-pointer">
