@@ -10,7 +10,7 @@ Dokumen ini hanya memuat **status aktif** dan keputusan yang masih berlaku, agar
 
 ## 📌 Status Aktif
 
-* **Branch**: `main` = **kode di VPS** (rilis 2026-12-09 ±16:14, BUILD_ID `zfMbIrfVP2LJnncUVOyrP`, `e1bc100`): PR #19 (Dropbox Link untuk task approved) di atas PR #17/#18. Rollback: `.next/standalone.prev` = `LmmDYhFY__Jw_o4QAWhN8`. **Selalu deploy dari `main`** · **Peran terakhir**: `🛡️ [DevOps & Release]`
+* **Branch**: `main` = **kode di VPS** (rilis 2026-12-09 ±17:05, BUILD_ID `n4eppairgPVDgNQa8gIGG`, `bdc71d7`): PR #21 (jadwal cron sync 15 mnt) di atas PR #19/#17/#18. Rollback: `.next/standalone.prev` = `zfMbIrfVP2LJnncUVOyrP`. **Selalu deploy dari `main`** · **Peran terakhir**: `🛡️ [DevOps & Release]`
 * **Multi-Production**: Fase 1–8 sebagian besar selesai (Production Hub, platform per production, Dropbox File Request untuk Envato Elements, Bundle & Order Bundle, tarif per platform). Detail rencana: [`multi-production-plan.md`](multi-production-plan.md).
 * **User Role Fase 1**: login ID + **PIN 4 digit** (sejak 2026-11-16, belum di-commit/rilis; PIN 6 angka lama masih bisa masuk lewat tautan "PIN saya masih 6 angka" lalu wajib ganti, `src/lib/pin-rules.ts`), role berbasis permission, Membership per ProductionUnit, "Lihat sebagai", halaman `/user-role`, `/profile`. Spec: [`user-role-spec.md`](user-role-spec.md). `AUTH_MODE=session` aktif di `.env` lokal dan VPS Biznet GIO.
 * **Sidebar**: pindah ke `layout.tsx` (`AppSidebar`), grup dropdown gaya pohon. Pola baku: [`sidebar-dropdown-pattern.md`](sidebar-dropdown-pattern.md).
@@ -40,7 +40,7 @@ Dokumen ini hanya memuat **status aktif** dan keputusan yang masih berlaku, agar
 
 ### 2026-12-09 — Dropbox Link "Corporate Strategy Proposal" telat: cron sync efektif 30 mnt (Claude Code, `⚙️ [Backend]`, branch `fix/sync-cron-interval-drift`, PR #21)
 * Bukan bug PR #19: task (agent_element, "Final Art", path `/agent-element/Desember-2026/...`) masuk scope. File diunggah 16:46 WIB, sync terakhir 16:45 (selesai sebelum unggah).
-* Bug: `/api/sync/cron` menghitung jarak dari `finishedAt` (±10 dtk sesudah tick) → tick 15 mnt berikutnya selalu dilewati, sync tiap 30 mnt. Fix: `src/lib/sync-schedule.ts` (`startedAt` + toleransi 60 dtk) + tes. Perlu rilis. Trigger manual aman: tombol Sync (`triggerSyncAction`, incremental).
+* Bug: `/api/sync/cron` menghitung jarak dari `finishedAt` (±10 dtk sesudah tick) → tick 15 mnt berikutnya selalu dilewati, sync tiap 30 mnt. Fix: `src/lib/sync-schedule.ts` (`startedAt` + toleransi 60 dtk) + tes. **Dirilis** ±17:05 WIB (`VPS_SSH_PORT=2222 npm run deploy:vps`, tanpa skema); PM2 online, `/login` 200; cron kini tiap 15 mnt (17:30, 17:45, 18:00, 18:15 WIB). Dropbox Link task terisi 17:09 WIB (sync manual). Trigger manual aman: tombol Sync (`triggerSyncAction`, incremental).
 
 ### 2026-12-09 — Rilis `main` (PR #19) ke VPS (Claude Code, `🛡️ [DevOps & Release]`)
 * `VPS_SSH_PORT=2222 npm run deploy:vps` dari `e1bc100` (tanpa perubahan skema, tanpa SQL). BUILD_ID `LmmDYhFY__Jw_o4QAWhN8` → `zfMbIrfVP2LJnncUVOyrP`; PM2 online, `/login` 200, `/production` 307.
