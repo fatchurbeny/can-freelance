@@ -263,6 +263,9 @@ Entri yang dipindah dari `session-handover.md`. Cari dengan `grep`; jangan dibac
 * **Insiden rilis (2026-12-03)**: rilis Asset Library dari `feat/asset-library-lite` (basis `chore/domain-meetimpro`) **menimpa** rilis 2026-11-26 dari `feat/canva-insights-firefox-v2` (handover branch saya tidak mencatatnya) → ±30 menit produksi tanpa unduhan Firefox, extension turun versi, favicon lama. Dipulihkan: PR #13 di-merge ke `main` (konflik hanya handover), `main` dideploy. Cek produksi: favicon = repo, Notion Config › Extension Chrome & Firefox v1.4.0 (200), `/assets` 141+1 arsip. Ditemukan juga: deteksi `--no-mac-metadata` di `deploy-vps.sh` (dari `ecbc420`) tidak aktif di macOS → 2.058 file `._*` ikut rilis; diperbaiki `d0214be` (cek `tar --version` bsdtar), dideploy ulang, 0 file `._*`.
 
 
+### 2026-12-04 — Token extension Firefox (Claude Code, `🏛️ [Architecture & Knowledge Ops]`)
+* Server hanya menerima **satu** `INSIGHTS_INGEST_TOKEN` (Chrome + Firefox sama). Pemilik memilih tidak membuat token baru; nilai diambil dari `.env` lokal. SSH ke VPS dari sesi Claude ditolak (`Permission denied (publickey)`), dan curl ke `portal.meetimpro.site/api/insights/known-ids` dengan token lokal = **401**: token lokal ≠ token VPS. Ambil token dari extension Chrome yang sudah jalan (Pengaturan › Tampilkan) atau dari `.next/standalone/.env` VPS. **Selesai**: pemilik mengambil token VPS lewat SSH (kunci butuh passphrase, tidak ada di ssh-agent → SSH dari sesi Claude gagal), Firefox Uji koneksi OK. Tidak ada perubahan kode.
+
 ### Dipindah dari session-handover.md (2026-12-09, local production)
 
 ### 2026-12-09 — Designer AI: webhook keluar + Agent API (Claude Code, `⚙️ [Backend]` + `🔄 [API]` + `🎨 [Frontend]`)
